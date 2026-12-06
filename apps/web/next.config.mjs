@@ -1,7 +1,21 @@
 /** @type {import('next').NextConfig} */
+const oracle = (process.env.OPENFUND_ORACLE_URL ?? "https://openfi.cloud").replace(/\/+$/, "");
+
 const nextConfig = {
-  transpilePackages: ["@openbot/ui", "@luxalgo/vela", "@luxalgo/vela-ui"],
+  transpilePackages: ["@openbot/ui"],
   output: "standalone",
+  async rewrites() {
+    return [
+      /* Open Oracle (catalog, candles, prices, SSE stream) is same-origin for
+         the Openfund chart adapter: proxied to openfi.cloud, which sends no
+         CORS headers. */
+      { source: "/api/oracle/:path*", destination: `${oracle}/api/oracle/:path*` },
+      /* The Pine worker is resolved against the page URL
+         (new URL("assets/openfund-pine-worker.min.js", document.baseURI)), so
+         /dashboard/chart asks for /dashboard/assets/…: serve the one file. */
+      { source: "/:prefix+/assets/openfund-pine-worker.min.js", destination: "/assets/openfund-pine-worker.min.js" }
+    ];
+  },
   webpack: (config, { webpack }) => {
     // @coinbase/cdp-sdk (optional deep dependency of wagmi's coinbase
     // connector) references optional @x402/* packages that don't ship browser
