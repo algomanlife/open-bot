@@ -1,7 +1,9 @@
 /**
  * Sample history for the dashboard.
  *
- *   node dist/demo/cli.js seed --wallet 0x…   three Gains accounts and their XAU/USD history
+ *   node dist/demo/cli.js seed --wallet 0x… [--days 120] [--quiet-days 7]
+ *       three Gains accounts and their XAU/USD history over the last --days,
+ *       with no position in the last --quiet-days
  *   node dist/demo/cli.js remove              delete every row the seed wrote (demo = true)
  *
  * The accounts carry no key and cannot trade. Rows are marked demo = true in
@@ -11,7 +13,6 @@ import { prisma } from "../lib/prisma.js";
 import { accountAddress, planAccount, type Candle, type PlanSpec, type PlannedPosition } from "./plan.js";
 
 const ORACLE = (process.env.OPENFUND_ORACLE_URL ?? "https://openfi.cloud").replace(/\/$/, "");
-const DAYS = 60;
 const ACCOUNTS = ["Wallet 1", "Wallet 2", "Wallet 3"];
 
 export const SPEC: PlanSpec = {
@@ -25,9 +26,9 @@ export const SPEC: PlanSpec = {
   candleMs: 15 * 60 * 1000
 };
 
-async function candles(market: string, days: number): Promise<Candle[]> {
-  const to = Date.now();
-  const from = to - days * 86_400_000;
+async function candles(market: string, days: number, quietDays: number): Promise<Candle[]> {
+  const to = Date.now() - quietDays * 86_400_000;
+  const from = Date.now() - days * 86_400_000;
   const url = `${ORACLE}/api/oracle/markets/${market.replace("/", "-")}/candles?interval=15m&from=${from}&to=${to}`;
   const response = await fetch(url);
   if (!response.ok) throw new Error(`candles: ${response.status} from ${url}`);
@@ -60,10 +61,11 @@ async function remove(): Promise<void> {
   console.log(`removed ${trades.count} trades, ${alerts.count} alerts, ${credentials.count} accounts`);
 }
 
-async function seed(wallet: string): Promise<void> {
+async function seed(wallet: string, days: number, quietDays: number): Promise<void> {
   const walletAddress = wallet.toLowerCase();
   if (!/^0x[0-9a-f]{40}$/.test(walletAddress)) throw new Error("--wallet must be a 0x address");
-  const data = await candles(SPEC.market, DAYS);
+  if (!(days > quietDays && quietDays >= 0)) throw new Error("--days must exceed --quiet-days");
+  const data = await candles(SPEC.market, days, quietDays);
   if (data.length < 500) throw new Error(`only ${data.length} candles for ${SPEC.market}`);
 
   const user = await prisma.user.upsert({ where: { walletAddress }, update: {}, create: { walletAddress } });
@@ -133,12 +135,15 @@ async function seed(wallet: string): Promise<void> {
 }
 
 const [command, ...args] = process.argv.slice(2);
-const wallet = args[args.indexOf("--wallet") + 1];
+const option = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const wallet = option("--wallet");
+const days = Number(option("--days") ?? 120);
+const quietDays = Number(option("--quiet-days") ?? 7);
 try {
-  if (command === "seed" && wallet && args.includes("--wallet")) await seed(wallet);
+  if (command === "seed" && wallet) await seed(wallet, days, quietDays);
   else if (command === "remove") await remove();
   else {
-    console.error("usage: demo seed --wallet 0x… | demo remove");
+    console.error("usage: demo seed --wallet 0x… [--days 120] [--quiet-days 7] | demo remove");
     process.exitCode = 2;
   }
 } finally {
