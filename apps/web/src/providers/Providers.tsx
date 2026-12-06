@@ -2,30 +2,15 @@
 
 import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { WagmiProvider, createConfig, http } from "wagmi";
-import { mainnet, arbitrum, base } from "wagmi/chains";
-import { injected, walletConnect } from "wagmi/connectors";
+import { WagmiProvider } from "wagmi";
 import { RainbowKitProvider, darkTheme } from "@rainbow-me/rainbowkit";
 import "@rainbow-me/rainbowkit/styles.css";
+import { wagmiConfig } from "@/lib/wallet";
+import { SessionProvider } from "@/lib/session";
 
-const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? "";
-
-/**
- * WalletConnect requires a Cloud projectId; when it is empty we fall back to
- * injected/detected browser wallets only (dev-friendly default).
- */
-const config = createConfig({
-  chains: [mainnet, arbitrum, base],
-  connectors: projectId
-    ? [walletConnect({ projectId, showQrModal: false }), injected()]
-    : [injected()],
-  transports: {
-    [mainnet.id]: http(),
-    [arbitrum.id]: http(),
-    [base.id]: http()
-  },
-  ssr: true
-});
+/* RainbowKit in the Openfund theme: mint accent, Ubuntu/Dastkhat in the modal. */
+const theme = darkTheme({ accentColor: "#82e7bd", accentColorForeground: "#08130d" });
+const openfundTheme = { ...theme, fonts: { ...theme.fonts, body: "'Ubuntu', 'Dastkhat', system-ui, sans-serif" } };
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -38,16 +23,10 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   return (
-    <WagmiProvider config={config}>
+    <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider
-          theme={darkTheme({
-            accentColor: "#82e7bd",
-            accentColorForeground: "#04140c"
-          })}
-          modalSize="compact"
-        >
-          {children}
+        <RainbowKitProvider theme={openfundTheme} modalSize="compact" initialChain={42161}>
+          <SessionProvider>{children}</SessionProvider>
         </RainbowKitProvider>
       </QueryClientProvider>
     </WagmiProvider>

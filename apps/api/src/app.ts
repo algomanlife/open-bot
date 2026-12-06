@@ -6,6 +6,7 @@ import rateLimit from "@fastify/rate-limit";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import websocket from "@fastify/websocket";
+import cookie from "@fastify/cookie";
 import { fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
 import { corsOrigins, loadEnv } from "./config.js";
 import { authRoutes } from "./routes/auth.js";
@@ -16,15 +17,18 @@ import { exchangeRoutes } from "./routes/exchanges.js";
 import { dataRoutes } from "./routes/data.js";
 import { broadcastHub } from "./lib/ws.js";
 import { appRouter, createContext } from "./trpc/router.js";
-import { userFromToken } from "./plugins/auth.js";
+import { resolveUser } from "./plugins/auth.js";
 import { OpenBotError } from "@openbot/core";
 
 export async function buildApp() {
   const env = loadEnv();
 
   const app = Fastify({
-    logger: { level: env.LOG_LEVEL, base: { app: "open-bot" } }
+    logger: { level: env.LOG_LEVEL, base: { app: "open-bot" } },
+    trustProxy: env.TRUST_PROXY
   });
+
+  await app.register(cookie);
 
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cors, { origin: corsOrigins(env) });
@@ -40,9 +44,8 @@ export async function buildApp() {
       openapi: "3.0.0",
       info: {
         title: "Open Bot API",
-        description:
-          "A comprehensive open-source trading bot that routes TradingView alerts to multiple DEXes",
-        version: "2.0.0"
+        description: "Open Bot by Openfund: routes TradingView and Openfund chart alerts to DEXes",
+        version: "3.0.0"
       },
       servers: [{ url: `http://localhost:${env.API_PORT}` }],
       components: {
@@ -66,35 +69,17 @@ export async function buildApp() {
     }
   );
 
-  // WebSocket endpoint for realtime dashboard updates. A browser cannot set
-  // headers on a WebSocket, so the first message must be
-  // {"type":"auth","token":"<session token>"}; nothing is sent before that,
-  // and an unauthenticated socket is closed after 5 seconds.
-  app.get("/ws", { websocket: true }, (socket) => {
-    let authed = false;
-    const timer = setTimeout(() => {
-      if (!authed) socket.close(4401, "unauthorized");
-    }, 5000);
-    socket.on("close", () => clearTimeout(timer));
-    socket.on("message", async (raw: Buffer) => {
-      if (authed) return;
-      let token: string | null = null;
-      try {
-        const message = JSON.parse(raw.toString("utf8")) as { type?: unknown; token?: unknown };
-        if (message.type === "auth" && typeof message.token === "string") token = message.token;
-      } catch {
-        /* not JSON: treated as unauthenticated */
-      }
-      const user = await userFromToken(token).catch(() => null);
-      if (!user) {
-        socket.close(4401, "unauthorized");
-        return;
-      }
-      authed = true;
-      clearTimeout(timer);
-      broadcastHub.add(socket);
-      socket.send(JSON.stringify({ type: "ready" }));
-    });
+  // WebSocket endpoint for realtime dashboard updates. The browser sends the
+  // HttpOnly session cookie with the upgrade request (same origin); without a
+  // valid owner session the socket is closed at once.
+  app.get("/ws", { websocket: true }, async (socket, request) => {
+    const user = await resolveUser(request).catch(() => null);
+    if (!user) {
+      socket.close(4401, "unauthorized");
+      return;
+    }
+    broadcastHub.add(socket);
+    socket.send(JSON.stringify({ type: "ready" }));
   });
 
   await app.register(authRoutes);

@@ -5,6 +5,12 @@ const owner = "0x00000000000000000000000000000000000000aa";
 const base = { DATABASE_URL: "postgresql://x" };
 
 describe("loadEnv", () => {
+  it("signs in on Arbitrum One only unless configured", () => {
+    expect(loadEnv(base).AUTH_CHAIN_IDS).toEqual([42161]);
+    expect(loadEnv({ ...base, AUTH_CHAIN_IDS: "42161, 421614" }).AUTH_CHAIN_IDS).toEqual([42161, 421614]);
+    expect(loadEnv(base).TRUST_PROXY).toBe(false);
+  });
+
   it("refuses to start in production without a passphrase or owner wallets", () => {
     expect(() => loadEnv({ ...base, NODE_ENV: "production" })).toThrow(/WEBHOOK_PASSPHRASE/);
     expect(() =>

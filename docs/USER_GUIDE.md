@@ -5,7 +5,7 @@ DEXes.
 
 ## 1. Install
 
-Fastest: [Docker Quick Start](../README.md#-quick-start). Manual setups: see
+Fastest: [Quick start](../README.md#quick-start). Manual setups: see
 [Deployment](DEPLOYMENT.md).
 
 ## 2. Configure your exchange account
@@ -34,7 +34,7 @@ Every alert must then include `"passphrase": "<same value>"`.
 ## 4. Create the TradingView alert
 
 - **Condition**: your strategy signal
-- **Webhook URL**: `https://your-host/api/webhook`
+- **Webhook URL**: `https://bot.openfi.cloud/api/webhook` (or your own dashboard host)
 - **Message** (JSON):
 
 ```json
@@ -67,7 +67,8 @@ Every alert must then include `"passphrase": "<same value>"`.
 ## 5. Watch the dashboard
 
 Put your wallet address in `OWNER_WALLETS`, then sign in at
-`http://your-host:3001` with that wallet. Other wallets are refused: Open Bot
+`https://bot.openfi.cloud` (or `http://your-host:3001`) with that wallet, as
+on openfi.cloud: connect, then sign one message on Arbitrum One. Other wallets are refused: Open Bot
 is single-operator and shows the deployment's trades only to its owners.
 You get: KPIs, cumulative P&L, open positions, full trade history, alert log
 with rejection reasons, and exchange connection status.
@@ -96,7 +97,7 @@ browser.
 | Dashboard shows                 | Meaning                                            |
 | ------------------------------- | -------------------------------------------------- |
 | Rejected · "not valid"          | JSON shape wrong — check field names/types         |
-| Rejected · "Passphrase"         | `passphrase` missing or mismatched                 |
+| 401 · "Passphrase"              | `passphrase` missing or mismatched                 |
 | Rejected · "must be one of"     | unknown `exchange` value                           |
 | 503 · "not ready"               | DEX credential env var missing/invalid             |
 | Skipped · "first-flat-close"    | expected: first alert was a close — nothing opened |

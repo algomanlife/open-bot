@@ -4,7 +4,7 @@
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { AlertValidationError, WebhookNotConfiguredError } from "../errors.js";
+import { AlertValidationError, WebhookAuthError, WebhookNotConfiguredError } from "../errors.js";
 import { getStrategyStore } from "../utils/strategyStore.js";
 import type { AlertObject, DexKey } from "../types/index.js";
 
@@ -81,7 +81,7 @@ export function validateAlert(
     const expected = process.env.WEBHOOK_PASSPHRASE;
     if (!expected) throw new WebhookNotConfiguredError();
     if (!passphraseMatches(passphrase, expected)) {
-      throw new AlertValidationError("Passphrase does not match configuration");
+      throw new WebhookAuthError();
     }
   }
 

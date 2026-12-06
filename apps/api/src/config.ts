@@ -34,6 +34,16 @@ const envSchema = z
     CORS_ORIGINS: z.string().default("http://localhost:3001"),
     CREDENTIALS_ENCRYPTION_KEY: z.string().optional(),
     AUTH_SESSION_TTL_HOURS: z.coerce.number().positive().default(168),
+    /* SIWE chain(s), as in Openfund: Arbitrum One (42161) only by default. */
+    AUTH_CHAIN_IDS: z
+      .string()
+      .default("42161")
+      .transform((value) => value.split(",").map((id) => Number(id.trim())).filter((id) => Number.isInteger(id) && id > 0)),
+    /* Behind a proxy (the dashboard on Render), read the client IP from X-Forwarded-For. */
+    TRUST_PROXY: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
     /* The Gains test panel places real orders when GAINS_CHAIN=arbitrum.
        It is refused on mainnet unless this is explicitly "true". */
     GAINS_TEST_ALLOW_MAINNET: z

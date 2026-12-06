@@ -63,11 +63,14 @@ export type SiweCheck =
  */
 export function checkSiweMessage(
   parsed: SiweMessage,
-  options: { domains: string[]; maxAgeMs: number; now?: number }
+  options: { domains: string[]; maxAgeMs: number; chainIds?: number[]; now?: number }
 ): SiweCheck {
   const now = options.now ?? Date.now();
   if (!options.domains.includes(parsed.domain)) return { ok: false, reason: "domain not allowed" };
   if (parsed.version !== "1") return { ok: false, reason: "unsupported SIWE version" };
+  if (options.chainIds?.length && (parsed.chainId === undefined || !options.chainIds.includes(parsed.chainId))) {
+    return { ok: false, reason: "sign in on Arbitrum One" };
+  }
   try {
     const uri = new URL(parsed.uri ?? "");
     if (uri.host !== parsed.domain || !["https:", "http:"].includes(uri.protocol)) {

@@ -10,7 +10,7 @@ import {
   parseSiweMessage,
   verifySiwe
 } from "../lib/siwe.js";
-import { extractBearerToken, resolveUser, requireAuth } from "../plugins/auth.js";
+import { extractSessionToken, resolveUser, requireAuth, SESSION_COOKIE } from "../plugins/auth.js";
 import { isOwnerWallet, loadEnv, siweDomains } from "../config.js";
 import { logger } from "../lib/logger.js";
 
@@ -24,6 +24,11 @@ function pruneNonces(): void {
   for (const [nonce, expiresAt] of pendingNonces) {
     if (expiresAt < now) pendingNonces.delete(nonce);
   }
+}
+
+/** HttpOnly, same-site session cookie (Secure in production), as in Openfund. */
+export function sessionCookieOptions(secure: boolean, expires: Date) {
+  return { httpOnly: true, secure, sameSite: "lax" as const, path: "/", expires };
 }
 
 const verifySchema = z.object({
@@ -78,7 +83,11 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         return reply.code(401).send({ error: "nonce expired or unknown" });
       }
 
-      const check = checkSiweMessage(parsedMessage, { domains, maxAgeMs: NONCE_TTL_MS });
+      const check = checkSiweMessage(parsedMessage, {
+        domains,
+        maxAgeMs: NONCE_TTL_MS,
+        chainIds: env.AUTH_CHAIN_IDS
+      });
       if (!check.ok) return reply.code(401).send({ error: check.reason });
 
       const walletAddress = verifySiwe(message, signature);
@@ -98,17 +107,14 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       });
 
       const token = randomBytes(32).toString("hex");
+      const expires = new Date(Date.now() + env.AUTH_SESSION_TTL_HOURS * 3600 * 1000);
       await prisma.session.create({
-        data: {
-          userId: user.id,
-          token: hashToken(token),
-          expiresAt: new Date(Date.now() + env.AUTH_SESSION_TTL_HOURS * 3600 * 1000)
-        }
+        data: { userId: user.id, token: hashToken(token), expiresAt: expires }
       });
 
       logger.info({ walletAddress }, "SIWE sign-in succeeded");
+      reply.setCookie(SESSION_COOKIE, token, sessionCookieOptions(env.NODE_ENV === "production", expires));
       return reply.code(200).send({
-        token,
         user: {
           walletAddress: user.walletAddress,
           displayName: user.displayName
@@ -125,10 +131,11 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.post("/api/auth/logout", async (request, reply) => {
-    const token = extractBearerToken(request);
+    const token = extractSessionToken(request);
     if (token) {
       await prisma.session.deleteMany({ where: { token: hashToken(token) } });
     }
+    reply.clearCookie(SESSION_COOKIE, { path: "/" });
     return reply.code(200).send({ ok: true });
   });
 

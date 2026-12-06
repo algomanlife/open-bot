@@ -34,6 +34,13 @@ export class OpenBotError extends Error {
 }
 
 /** Alert payload failed schema or business-rule validation (HTTP 400/422). */
+/** Webhook alert with a missing or wrong passphrase (HTTP 401; never routed). */
+export class WebhookAuthError extends OpenBotError {
+  constructor() {
+    super("AUTH_ERROR", "Passphrase does not match configuration", 401);
+  }
+}
+
 export class AlertValidationError extends OpenBotError {
   constructor(message: string, details?: Record<string, unknown>) {
     super("VALIDATION_ERROR", message, 422, details);

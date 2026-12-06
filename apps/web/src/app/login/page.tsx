@@ -1,44 +1,25 @@
 "use client";
 
-/** Wallet sign-in page (SIWE). */
-import { useEffect, useState } from "react";
+/** Wallet sign-in (SIWE on Arbitrum One), the Openfund way: connect, then sign. */
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { BrandMark, OPENFUND_PRODUCTS } from "@/components/BrandMark";
-import { useAccount, useSignMessage } from "wagmi";
+import { useAccount } from "wagmi";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { signInWithWallet } from "@/lib/auth";
-import { getToken } from "@/lib/api";
+import { BrandMark, OPENFUND_PRODUCTS } from "@/components/BrandMark";
+import { useSession } from "@/lib/session";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { address, isConnected, chainId } = useAccount();
-  const { signMessageAsync } = useSignMessage();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const { address, isConnected } = useAccount();
+  const { status, error, signIn } = useSession();
+  const pending = status === "signing";
 
   useEffect(() => {
-    if (getToken()) router.replace("/dashboard");
-  }, [router]);
+    if (status === "authenticated") router.replace("/dashboard");
+  }, [status, router]);
 
   async function handleSignIn(): Promise<void> {
-    if (!address) return;
-    setPending(true);
-    setError(null);
-    try {
-      const domain =
-        typeof window !== "undefined" ? window.location.host : "localhost";
-      await signInWithWallet(
-        address,
-        (message) => signMessageAsync({ message }),
-        domain,
-        { uri: window.location.origin, chainId }
-      );
-      router.replace("/dashboard");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Sign-in failed");
-    } finally {
-      setPending(false);
-    }
+    await signIn();
   }
 
   return (

@@ -1,14 +1,12 @@
 "use client";
 
 /** Dashboard chrome: top nav + sidebar + mobile menu + wallet chip. */
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { BrandMark, OPENFUND_PRODUCTS } from "@/components/BrandMark";
 import { usePathname } from "next/navigation";
-import { useAccount } from "wagmi";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { signOut } from "@/lib/auth";
-import { getToken } from "@/lib/api";
+import { useSession } from "@/lib/session";
 import { shortenAddress } from "@/lib/format";
 
 const NAV_ITEMS = [
@@ -23,12 +21,9 @@ const NAV_ITEMS = [
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { address, isConnected } = useAccount();
   const [mobileOpen, setMobileOpen] = useState(false);
-  /* read after mount: the server render has no session, and the first client
-     render must match it */
-  const [authed, setAuthed] = useState(false);
-  useEffect(() => setAuthed(Boolean(getToken())), []);
+  const { status, user, signOut } = useSession();
+  const authed = status === "authenticated";
 
   return (
     <div className="min-h-screen">
@@ -62,12 +57,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             )}
           </nav>
           <div className="ml-auto flex items-center gap-3">
-            {authed && isConnected && address ? (
+            {authed && user ? (
               <span
                 className="hidden rounded-sm border border-line px-3 py-2 text-xs text-ink-300 sm:inline"
-                title={address}
+                title={user.walletAddress}
               >
-                {shortenAddress(address)}
+                {shortenAddress(user.walletAddress)}
               </span>
             ) : null}
             <ConnectButton.Custom>

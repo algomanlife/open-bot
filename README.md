@@ -106,6 +106,16 @@ open-bot/
 
 ## Quick start
 
+### Render (bot.openfi.cloud)
+
+[render.yaml](render.yaml) is a Render Blueprint: Postgres, the API as a
+private service and the dashboard at `bot.openfi.cloud`, in Frankfurt next to
+Openfund. The dashboard proxies `/api`, `/ws` and `/healthz` to the API, so
+the browser, the session cookie and TradingView all use one origin. After the
+first deploy, set `OWNER_WALLETS`, `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` and
+the keys of the exchanges you use, and point a `bot` CNAME at the dashboard.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ### Docker
 
 ```bash
@@ -133,7 +143,7 @@ pnpm --filter @openbot/web dev   # dashboard on :3001
 
 ### TradingView
 
-Webhook URL `https://your-host/api/webhook`, message:
+Webhook URL `https://bot.openfi.cloud/api/webhook` (or your own host), message:
 
 ```json
 {
@@ -150,7 +160,8 @@ Webhook URL `https://your-host/api/webhook`, message:
 ```
 
 `position: "flat"` closes; `reverse: true` closes the opposite position and
-opens this one. Without `WEBHOOK_PASSPHRASE` the webhook refuses every alert.
+opens this one. A missing or wrong passphrase gets 401; without
+`WEBHOOK_PASSPHRASE` configured the webhook refuses every alert (503).
 
 ### Openfund chart (Chart & Alerts)
 
@@ -171,9 +182,12 @@ the webhook.
 Open Bot is **single-operator**: one deployment trades for the people who hold
 its keys.
 
+- Wallet sign-in works as on openfi.cloud: RainbowKit and WalletConnect, a
+  SIWE signature on Arbitrum One, and an HttpOnly session cookie the page
+  never sees. Switching or disconnecting the wallet signs out.
 - Only wallets in `OWNER_WALLETS` can sign in (required in production). SIWE
-  messages are checked for domain, URI, version, nonce and time; sessions are
-  stored hashed.
+  messages are checked for domain, URI, version, chain, nonce and time;
+  sessions are stored hashed.
 - The public webhook needs `WEBHOOK_PASSPHRASE` (16+ characters in
   production), compared in constant time and never stored with the alert.
 - The dashboard WebSocket authenticates before it receives anything.
@@ -194,6 +208,9 @@ it all.
 | `CORS_ORIGINS` / `SIWE_DOMAINS` | Dashboard origin(s) and sign-in domain(s) |
 | `DATABASE_URL` | Postgres connection |
 | `OPENFUND_ORACLE_URL` | Open Oracle for the chart (default `https://openfi.cloud`) |
+| `OPENBOT_API_URL` | Where the dashboard proxies `/api` and `/ws` (default `http://localhost:3000`) |
+| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | WalletConnect project (Openfund's in production) |
+| `AUTH_CHAIN_IDS`, `TRUST_PROXY` | Sign-in chain (42161) and proxy-aware client IPs |
 | `GAINS_*`, `HYPERLIQUID_*`, `DYDX_V4_*`, `GMX_*`, `PERP_*`, `BLUEFIN_*` | Per-exchange keys and settings; fill only what you use |
 
 ### Updating the Openfund chart

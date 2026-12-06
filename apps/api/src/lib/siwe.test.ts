@@ -83,6 +83,32 @@ describe("checkSiweMessage", () => {
     expect(checkSiweMessage(base, opts)).toEqual({ ok: true });
   });
 
+  it("accepts only the configured sign-in chain (Arbitrum One by default)", () => {
+    const arbitrumOnly = { ...opts, chainIds: [42161] };
+    expect(checkSiweMessage({ ...base, chainId: 42161 }, arbitrumOnly)).toEqual({ ok: true });
+    expect(checkSiweMessage({ ...base, chainId: 1 }, arbitrumOnly).ok).toBe(false);
+    expect(checkSiweMessage(base, arbitrumOnly).ok).toBe(false);
+  });
+
+  it("parses a viem createSiweMessage message", () => {
+    const message = [
+      "bot.example.com wants you to sign in with your Ethereum account:",
+      "0x0000000000000000000000000000000000000001",
+      "",
+      "Sign in to Open Bot by Openfund.",
+      "",
+      "URI: https://bot.example.com",
+      "Version: 1",
+      "Chain ID: 42161",
+      "Nonce: abc123def456",
+      "Issued At: 2026-01-01T00:00:00.000Z",
+      "Expiration Time: 2026-01-01T00:10:00.000Z"
+    ].join("\n");
+    const parsed = parseSiweMessage(message);
+    expect(parsed).toMatchObject({ domain: "bot.example.com", chainId: 42161, nonce: "abc123def456", version: "1" });
+    expect(checkSiweMessage(parsed, { ...opts, chainIds: [42161] })).toEqual({ ok: true });
+  });
+
   it("rejects a message signed for another site", () => {
     expect(checkSiweMessage({ ...base, domain: "phish.example", uri: "https://phish.example" }, opts).ok).toBe(false);
   });

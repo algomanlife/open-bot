@@ -1,20 +1,11 @@
-/** Typed REST client for the Open Bot API. */
+/**
+ * Typed REST client for the Open Bot API. The dashboard and the API share one
+ * origin (the dashboard proxies /api and /ws to the API), so requests are
+ * same-origin and carry the HttpOnly session cookie; no token is handled
+ * here. NEXT_PUBLIC_API_URL points elsewhere only for unusual setups.
+ */
 
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
-
-const TOKEN_KEY = "openbot_token";
-
-export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(TOKEN_KEY);
-}
-
-export function setToken(token: string | null): void {
-  if (typeof window === "undefined") return;
-  if (token) window.localStorage.setItem(TOKEN_KEY, token);
-  else window.localStorage.removeItem(TOKEN_KEY);
-}
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 
 export class ApiError extends Error {
   constructor(
@@ -27,14 +18,10 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getToken();
   const response = await fetch(`${API_URL}${path}`, {
     ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...init?.headers
-    }
+    credentials: "include",
+    headers: { "Content-Type": "application/json", ...init?.headers }
   });
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as {
