@@ -11,7 +11,7 @@ import { getToken } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { address, isConnected } = useAccount();
+  const { address, isConnected, chainId } = useAccount();
   const { signMessageAsync } = useSignMessage();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -30,7 +30,8 @@ export default function LoginPage() {
       await signInWithWallet(
         address,
         (message) => signMessageAsync({ message }),
-        domain
+        domain,
+        { uri: window.location.origin, chainId }
       );
       router.replace("/dashboard");
     } catch (cause) {

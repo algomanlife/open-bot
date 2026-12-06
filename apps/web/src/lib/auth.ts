@@ -10,19 +10,27 @@ import {
 
 type SignMessage = (message: string) => Promise<string>;
 
+/** EIP-4361 message; the API checks domain, URI, version, issue and expiry time. */
 export function buildSiweMessage(
   domain: string,
   address: string,
-  nonce: string
+  nonce: string,
+  options: { uri?: string; chainId?: number; now?: Date } = {}
 ): string {
+  const now = options.now ?? new Date();
+  const expires = new Date(now.getTime() + 10 * 60 * 1000);
   return [
     `${domain} wants you to sign in with your Ethereum account:`,
     address,
     "",
-    "Sign in to Open Bot",
+    "Sign in to Open Bot by Openfund. This request costs nothing and sends no transaction.",
     "",
+    `URI: ${options.uri ?? `https://${domain}`}`,
+    "Version: 1",
+    `Chain ID: ${options.chainId ?? 1}`,
     `Nonce: ${nonce}`,
-    `Issued At: ${new Date().toISOString()}`
+    `Issued At: ${now.toISOString()}`,
+    `Expiration Time: ${expires.toISOString()}`
   ].join("\n");
 }
 
@@ -30,10 +38,11 @@ export function buildSiweMessage(
 export async function signInWithWallet(
   address: string,
   signMessage: SignMessage,
-  domain: string
+  domain: string,
+  options: { uri?: string; chainId?: number } = {}
 ): Promise<{ token: string; user: User }> {
   const { nonce } = await post<{ nonce: string }>("/api/auth/nonce", {});
-  const message = buildSiweMessage(domain, address, nonce);
+  const message = buildSiweMessage(domain, address, nonce, options);
   const signature = await signMessage(message);
   const result = await post<{ token: string; user: User }>(
     "/api/auth/verify",

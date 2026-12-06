@@ -16,6 +16,7 @@ import { exchangeRoutes } from "./routes/exchanges.js";
 import { dataRoutes } from "./routes/data.js";
 import { broadcastHub } from "./lib/ws.js";
 import { appRouter, createContext } from "./trpc/router.js";
+import { userFromToken } from "./plugins/auth.js";
 import { OpenBotError } from "@openbot/core";
 
 export async function buildApp() {
@@ -28,7 +29,7 @@ export async function buildApp() {
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cors, { origin: corsOrigins(env) });
   await app.register(rateLimit, {
-    global: false,
+    global: true,
     max: 300,
     timeWindow: "1 minute"
   });
@@ -51,7 +52,10 @@ export async function buildApp() {
       }
     }
   });
-  await app.register(swaggerUi, { routePrefix: "/docs" });
+  /* the interactive API explorer is a development aid only */
+  if (env.NODE_ENV !== "production") {
+    await app.register(swaggerUi, { routePrefix: "/docs" });
+  }
 
   await app.register(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -62,9 +66,35 @@ export async function buildApp() {
     }
   );
 
-  // WebSocket endpoint for realtime dashboard updates.
+  // WebSocket endpoint for realtime dashboard updates. A browser cannot set
+  // headers on a WebSocket, so the first message must be
+  // {"type":"auth","token":"<session token>"}; nothing is sent before that,
+  // and an unauthenticated socket is closed after 5 seconds.
   app.get("/ws", { websocket: true }, (socket) => {
-    broadcastHub.add(socket);
+    let authed = false;
+    const timer = setTimeout(() => {
+      if (!authed) socket.close(4401, "unauthorized");
+    }, 5000);
+    socket.on("close", () => clearTimeout(timer));
+    socket.on("message", async (raw: Buffer) => {
+      if (authed) return;
+      let token: string | null = null;
+      try {
+        const message = JSON.parse(raw.toString("utf8")) as { type?: unknown; token?: unknown };
+        if (message.type === "auth" && typeof message.token === "string") token = message.token;
+      } catch {
+        /* not JSON: treated as unauthenticated */
+      }
+      const user = await userFromToken(token).catch(() => null);
+      if (!user) {
+        socket.close(4401, "unauthorized");
+        return;
+      }
+      authed = true;
+      clearTimeout(timer);
+      broadcastHub.add(socket);
+      socket.send(JSON.stringify({ type: "ready" }));
+    });
   });
 
   await app.register(authRoutes);

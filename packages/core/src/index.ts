@@ -1,7 +1,14 @@
 /** Public API of `@openbot/core`. */
 export * from "./types/index.js";
 export * from "./errors.js";
-export { alertSchema, SUPPORTED_EXCHANGES, validateAlert } from "./trading/alert.js";
+export {
+  alertSchema,
+  passphraseMatches,
+  SUPPORTED_EXCHANGES,
+  validateAlert,
+  type AlertSource,
+  type ValidateOptions
+} from "./trading/alert.js";
 export { TradingEngine } from "./trading/engine.js";
 export { DexRegistry } from "./clients/registry.js";
 export {

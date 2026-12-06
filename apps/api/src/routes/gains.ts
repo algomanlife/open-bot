@@ -11,6 +11,7 @@ import { z } from "zod";
 import { GainsClient, gainsDefaultChain } from "@openbot/core";
 import { requireAuth } from "../plugins/auth.js";
 import { logger } from "../lib/logger.js";
+import { loadEnv } from "../config.js";
 
 const testSchema = z.object({
   market: z.string().min(1).default("BTC-USD"),
@@ -63,7 +64,10 @@ export async function gainsRoutes(app: FastifyInstance): Promise<void> {
 
   app.post(
     "/api/gains/test",
-    { preHandler: [requireAuth] },
+    {
+      preHandler: [requireAuth],
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } }
+    },
     async (request, reply) => {
       const parsed = testSchema.safeParse(request.body ?? {});
       if (!parsed.success) {
@@ -77,6 +81,17 @@ export async function gainsRoutes(app: FastifyInstance): Promise<void> {
       }
       const input = parsed.data;
       const client = new GainsClient();
+
+      /* The test panel is for the demo chain. On Arbitrum mainnet it would
+         place a real leveraged order, so it is refused unless the operator
+         opted in with GAINS_TEST_ALLOW_MAINNET=true. */
+      if (client.chain === "arbitrum" && !loadEnv().GAINS_TEST_ALLOW_MAINNET) {
+        return reply.code(403).send({
+          error:
+            "Gains test orders are disabled on mainnet. Use GAINS_CHAIN=arbitrum-sepolia " +
+            "(demo.gains.trade) or set GAINS_TEST_ALLOW_MAINNET=true."
+        });
+      }
 
       if (!process.env.GAINS_AGENT_KEY || !process.env.GAINS_RPC_URL) {
         return reply.code(503).send({

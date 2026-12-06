@@ -3,7 +3,7 @@
 /** Realtime WebSocket hook — pushes API events into TanStack Query caches. */
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { API_URL } from "@/lib/api";
+import { API_URL, getToken } from "@/lib/api";
 
 export type WsEvent =
   | { type: "trade"; data: unknown }
@@ -20,7 +20,11 @@ export function useWebSocket(): void {
     let closed = false;
 
     const connect = (): void => {
+      const token = getToken();
+      if (!token) return;
       socket = new WebSocket(wsUrl);
+      /* the server sends nothing until the session is proven */
+      socket.onopen = () => socket?.send(JSON.stringify({ type: "auth", token }));
       socket.onmessage = (event: MessageEvent<string>) => {
         let parsed: WsEvent | null = null;
         try {
@@ -39,8 +43,9 @@ export function useWebSocket(): void {
           void queryClient.invalidateQueries({ queryKey: ["positions"] });
         }
       };
-      socket.onclose = () => {
-        if (!closed) {
+      socket.onclose = (event: CloseEvent) => {
+        /* 4401: the session is not valid; reconnecting would not help */
+        if (!closed && event.code !== 4401) {
           reconnectTimer = setTimeout(connect, 3000);
         }
       };

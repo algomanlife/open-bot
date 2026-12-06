@@ -44,7 +44,7 @@ export type perpOrderParams = {
   side: PositionSide;
   amountInput: number;
   isAmountInputBase: boolean;
-  referralCode: string;
+  referralCode?: string;
 };
 
 export type gmxOrderParams = {

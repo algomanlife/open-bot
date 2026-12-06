@@ -47,6 +47,20 @@ export class ConfigError extends OpenBotError {
   }
 }
 
+/**
+ * The public webhook has no WEBHOOK_PASSPHRASE configured (HTTP 503).
+ * The webhook fails closed: without a passphrase nothing is routed.
+ */
+export class WebhookNotConfiguredError extends OpenBotError {
+  constructor() {
+    super(
+      "CONFIG_ERROR",
+      "Webhook is disabled: WEBHOOK_PASSPHRASE is not configured",
+      503
+    );
+  }
+}
+
 /** Alert references an exchange that is not in the registry (HTTP 400). */
 export class UnknownExchangeError extends OpenBotError {
   constructor(exchange: string, supported: string[]) {

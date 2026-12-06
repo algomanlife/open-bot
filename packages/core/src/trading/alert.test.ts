@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import { validateAlert, alertSchema } from "../trading/alert.js";
+import { validateAlert, alertSchema, passphraseMatches } from "../trading/alert.js";
+import { WebhookNotConfiguredError } from "../errors.js";
 import {
   InMemoryStrategyStore,
   getStrategyStore,
@@ -51,47 +52,77 @@ describe("alertSchema", () => {
 describe("validateAlert", () => {
   beforeEach(() => {
     setStrategyStore(new InMemoryStrategyStore());
-    delete process.env.WEBHOOK_PASSPHRASE;
+    process.env.WEBHOOK_PASSPHRASE = "secret";
   });
 
   it("accepts a valid alert and initializes strategy state", () => {
-    const result = validateAlert(validAlert);
+    const result = validateAlert({ ...validAlert, passphrase: "secret" });
     expect(result.skip).toBeNull();
     expect(result.alert.strategy).toBe("my-strategy");
   });
 
   it("rejects an unknown exchange", () => {
     expect(() =>
-      validateAlert({ ...validAlert, exchange: "binance" })
+      validateAlert({ ...validAlert, passphrase: "secret", exchange: "binance" })
     ).toThrow(/must be one of/);
   });
 
   it("rejects a wrong passphrase", () => {
-    process.env.WEBHOOK_PASSPHRASE = "secret";
     expect(() =>
       validateAlert({ ...validAlert, passphrase: "wrong" })
     ).toThrow(/Passphrase/);
   });
 
+  it("rejects a missing passphrase", () => {
+    expect(() => validateAlert(validAlert)).toThrow(/Passphrase/);
+  });
+
+  it("fails closed with 503 when WEBHOOK_PASSPHRASE is not configured", () => {
+    delete process.env.WEBHOOK_PASSPHRASE;
+    expect(() =>
+      validateAlert({ ...validAlert, passphrase: "anything" })
+    ).toThrow(WebhookNotConfiguredError);
+  });
+
+  it("lets trusted dashboard signals through without a passphrase", () => {
+    delete process.env.WEBHOOK_PASSPHRASE;
+    const result = validateAlert(validAlert, { source: "trusted" });
+    expect(result.skip).toBeNull();
+  });
+
+  it("never returns the passphrase with the alert", () => {
+    const result = validateAlert({ ...validAlert, passphrase: "secret" });
+    expect(result.alert).not.toHaveProperty("passphrase");
+  });
+
   it("skips the first flat close order", () => {
-    const result = validateAlert({ ...validAlert, position: "flat" });
+    const result = validateAlert({ ...validAlert, passphrase: "secret", position: "flat" });
     expect(result.skip).toBe("first-flat-close");
   });
 
   it("accepts a flat close after a previous order", () => {
-    validateAlert(validAlert);
+    validateAlert({ ...validAlert, passphrase: "secret" });
     // A filled order flips isFirstOrder (as exportOrder does in production).
     getStrategyStore().upsert("my-strategy", {
       isFirstOrder: "false",
       reverse: false,
       position: 0
     });
-    const result = validateAlert({ ...validAlert, position: "flat" });
+    const result = validateAlert({ ...validAlert, passphrase: "secret", position: "flat" });
     expect(result.skip).toBeNull();
   });
 
   it("rejects a non-object payload", () => {
     expect(() => validateAlert("not-an-object")).toThrow();
     expect(() => validateAlert(null)).toThrow();
+  });
+});
+
+describe("passphraseMatches", () => {
+  it("matches only the exact passphrase", () => {
+    expect(passphraseMatches("secret", "secret")).toBe(true);
+    expect(passphraseMatches("secret ", "secret")).toBe(false);
+    expect(passphraseMatches(undefined, "secret")).toBe(false);
+    expect(passphraseMatches("", "secret")).toBe(false);
   });
 });

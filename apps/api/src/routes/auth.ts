@@ -1,15 +1,23 @@
-/** SIWE authentication routes. */
+/** SIWE authentication routes (owner wallets only). */
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { prisma } from "../lib/prisma.js";
-import { generateNonce, parseSiweMessage, verifySiwe } from "../lib/siwe.js";
+import {
+  checkSiweMessage,
+  generateNonce,
+  hashToken,
+  parseSiweMessage,
+  verifySiwe
+} from "../lib/siwe.js";
 import { extractBearerToken, resolveUser, requireAuth } from "../plugins/auth.js";
+import { isOwnerWallet, loadEnv, siweDomains } from "../config.js";
 import { logger } from "../lib/logger.js";
 
 /** Nonce TTL store (single-instance in-memory; short-lived by design). */
 const pendingNonces = new Map<string, number>();
 const NONCE_TTL_MS = 10 * 60 * 1000;
+const MAX_PENDING_NONCES = 10_000;
 
 function pruneNonces(): void {
   const now = Date.now();
@@ -19,67 +27,95 @@ function pruneNonces(): void {
 }
 
 const verifySchema = z.object({
-  message: z.string().min(1),
-  signature: z.string().min(1)
+  message: z.string().min(1).max(4096),
+  signature: z.string().regex(/^0x[0-9a-fA-F]+$/).max(1024)
 });
 
 export async function authRoutes(app: FastifyInstance): Promise<void> {
-  app.post("/api/auth/nonce", async (_request, reply) => {
-    pruneNonces();
-    const nonce = generateNonce();
-    pendingNonces.set(nonce, Date.now() + NONCE_TTL_MS);
-    return reply.code(200).send({ nonce });
-  });
+  const env = loadEnv();
+  const domains = siweDomains(env);
+  if (env.OWNER_WALLETS.length === 0) {
+    logger.warn(
+      "OWNER_WALLETS is not set: any wallet can sign in (development only; production refuses to start)"
+    );
+  }
 
-  app.post("/api/auth/verify", async (request, reply) => {
-    const parsed = verifySchema.safeParse(request.body);
-    if (!parsed.success) {
-      return reply.code(400).send({ error: "message and signature required" });
+  app.post(
+    "/api/auth/nonce",
+    { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } },
+    async (_request, reply) => {
+      pruneNonces();
+      if (pendingNonces.size >= MAX_PENDING_NONCES) {
+        return reply.code(503).send({ error: "too many pending sign-ins" });
+      }
+      const nonce = generateNonce();
+      pendingNonces.set(nonce, Date.now() + NONCE_TTL_MS);
+      return reply.code(200).send({ nonce });
     }
-    const { message, signature } = parsed.data;
+  );
 
-    let walletAddress: string | null = null;
-    try {
-      const parsedMessage = parseSiweMessage(message);
+  app.post(
+    "/api/auth/verify",
+    { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } },
+    async (request, reply) => {
+      const parsed = verifySchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({ error: "message and signature required" });
+      }
+      const { message, signature } = parsed.data;
+
+      let parsedMessage;
+      try {
+        parsedMessage = parseSiweMessage(message);
+      } catch {
+        return reply.code(400).send({ error: "malformed SIWE message" });
+      }
+
+      /* the nonce is single-use whatever the outcome */
       const expiresAt = pendingNonces.get(parsedMessage.nonce);
       pendingNonces.delete(parsedMessage.nonce);
       if (!expiresAt || expiresAt < Date.now()) {
         return reply.code(401).send({ error: "nonce expired or unknown" });
       }
-      walletAddress = verifySiwe(message, signature);
-    } catch {
-      return reply.code(400).send({ error: "malformed SIWE message" });
-    }
 
-    if (!walletAddress) {
-      return reply.code(401).send({ error: "invalid signature" });
-    }
+      const check = checkSiweMessage(parsedMessage, { domains, maxAgeMs: NONCE_TTL_MS });
+      if (!check.ok) return reply.code(401).send({ error: check.reason });
 
-    const user = await prisma.user.upsert({
-      where: { walletAddress },
-      update: {},
-      create: { walletAddress }
-    });
+      const walletAddress = verifySiwe(message, signature);
+      if (!walletAddress) {
+        return reply.code(401).send({ error: "invalid signature" });
+      }
 
-    const ttlHours = Number(process.env.AUTH_SESSION_TTL_HOURS ?? 168);
-    const token = randomBytes(32).toString("hex");
-    await prisma.session.create({
-      data: {
-        userId: user.id,
+      if (!isOwnerWallet(env, walletAddress)) {
+        logger.warn({ walletAddress }, "SIWE sign-in refused: wallet is not in OWNER_WALLETS");
+        return reply.code(403).send({ error: "this wallet is not allowed to use this Open Bot" });
+      }
+
+      const user = await prisma.user.upsert({
+        where: { walletAddress },
+        update: {},
+        create: { walletAddress }
+      });
+
+      const token = randomBytes(32).toString("hex");
+      await prisma.session.create({
+        data: {
+          userId: user.id,
+          token: hashToken(token),
+          expiresAt: new Date(Date.now() + env.AUTH_SESSION_TTL_HOURS * 3600 * 1000)
+        }
+      });
+
+      logger.info({ walletAddress }, "SIWE sign-in succeeded");
+      return reply.code(200).send({
         token,
-        expiresAt: new Date(Date.now() + ttlHours * 3600 * 1000)
-      }
-    });
-
-    logger.info({ walletAddress }, "SIWE sign-in succeeded");
-    return reply.code(200).send({
-      token,
-      user: {
-        walletAddress: user.walletAddress,
-        displayName: user.displayName
-      }
-    });
-  });
+        user: {
+          walletAddress: user.walletAddress,
+          displayName: user.displayName
+        }
+      });
+    }
+  );
 
   app.get("/api/auth/me", { preHandler: [requireAuth] }, async (request) => {
     return {
@@ -91,7 +127,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/auth/logout", async (request, reply) => {
     const token = extractBearerToken(request);
     if (token) {
-      await prisma.session.deleteMany({ where: { token } });
+      await prisma.session.deleteMany({ where: { token: hashToken(token) } });
     }
     return reply.code(200).send({ ok: true });
   });

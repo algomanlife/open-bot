@@ -24,7 +24,10 @@ const signalSchema = z.object({
 export async function signalRoutes(app: FastifyInstance): Promise<void> {
   app.post(
     "/api/signals",
-    { preHandler: [requireAuth] },
+    {
+      preHandler: [requireAuth],
+      config: { rateLimit: { max: 60, timeWindow: "1 minute" } }
+    },
     async (request, reply) => {
       const parsed = signalSchema.safeParse(request.body);
       if (!parsed.success) {
@@ -36,9 +39,7 @@ export async function signalRoutes(app: FastifyInstance): Promise<void> {
           }))
         });
       }
-      const outcome = await processAlert(request.user!.id, parsed.data, {
-        checkPassphrase: false
-      });
+      const outcome = await processAlert(request.user!.id, parsed.data, "dashboard");
       return reply.code(outcome.status).send(outcome.body);
     }
   );
