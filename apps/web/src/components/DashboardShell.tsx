@@ -152,10 +152,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 </li>
               ))}
             </ul>
+            {/* inside the sticky block: scrolling must not slide it under the menu */}
+            <p className="mt-8 px-3 text-[11px] leading-relaxed text-ink-500">
+              Open Bot is an Openfund product. It trades with your own exchange keys; Openfund Prop accounts are separate.
+            </p>
           </nav>
-          <p className="mt-8 px-3 text-[11px] leading-relaxed text-ink-500">
-            Open Bot is an Openfund product. It trades with your own exchange keys; Openfund Prop accounts are separate.
-          </p>
         </aside>
         <main className="min-w-0 flex-1">{children}</main>
       </div>

@@ -13,12 +13,9 @@ export function KpiGrid() {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-busy="true">
-        {Array.from({ length: 5 }).map((_, index) => (
-          <div
-            key={index}
-            className="h-28 animate-pulse rounded-xl border border-slate-800 bg-slate-900/40"
-          />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <div key={index} className="h-28 animate-pulse rounded-xl border border-slate-800 bg-slate-900/40" />
         ))}
       </div>
     );
@@ -32,20 +29,34 @@ export function KpiGrid() {
     );
   }
 
+  const accounts = data.accounts.filter((row) => row.account);
+
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      <DashboardCard title="Total Trades" value={data.totalTrades} />
-      <DashboardCard title="Win Rate" value={formatPercent(data.winRate)} />
-      <DashboardCard
-        title="Total P&L"
-        value={formatUsd(data.totalPnl)}
-        delta={{
-          value: data.totalPnl >= 0 ? "profit" : "loss",
-          positive: data.totalPnl >= 0
-        }}
-      />
-      <DashboardCard title="Open Positions" value={data.openPositions} />
-      <DashboardCard title="Alerts (24h)" value={data.alertsToday} />
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <DashboardCard
+          title="Net P&L"
+          value={formatUsd(data.totalPnl)}
+          delta={{ value: data.totalPnl >= 0 ? "profit" : "loss", positive: data.totalPnl >= 0 }}
+        />
+        <DashboardCard title="Closed trades" value={data.totalTrades.toLocaleString("en-US")} />
+        <DashboardCard title="Win rate" value={formatPercent(data.winRate)} />
+        <DashboardCard title="Gross profit" value={<span className="text-emerald-400">{formatUsd(data.grossProfit)}</span>} />
+        <DashboardCard title="Gross loss" value={<span className="text-rose-400">{formatUsd(data.grossLoss)}</span>} />
+        <DashboardCard title="Open positions · alerts (24h)" value={`${data.openPositions} · ${data.alertsToday}`} />
+      </div>
+      {accounts.length > 0 ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="P&L by account">
+          {accounts.map((row) => (
+            <DashboardCard
+              key={`${row.exchange}-${row.account}`}
+              title={`${row.account} · ${row.exchange === "gains" ? "Gains" : row.exchange}`}
+              value={formatUsd(row.pnl)}
+              delta={{ value: `${row.trades} closed trades`, positive: row.pnl >= 0 }}
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

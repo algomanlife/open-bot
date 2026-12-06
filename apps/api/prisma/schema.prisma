@@ -41,7 +41,11 @@ model ExchangeCredential {
   userId       String
   exchange     String
   label        String   @default("default")
+  /// Public address of the exchange account (shown in the dashboard)
+  address      String?
   encryptedKey String
+  /// Demo account seeded by `demo seed`: no usable key, never trades
+  demo         Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -62,12 +66,24 @@ model Trade {
   strategy  String
   pnl       Float?
   status    String   @default("FILLED")
+  /// Exchange account (ExchangeCredential.label) the order used
+  account   String?
+  /// Fills of one position share it: the open fill and the closing fill
+  positionRef String?
+  /// Close reason ("TP1", "TP2", "TP3", "SL", "signal") on a closing fill
+  closeReason String?
+  /// Protection levels and contract details: { takeProfits, stopLoss, lots, contractSize }
+  meta      Json?
+  /// Demo row seeded by `demo seed`
+  demo      Boolean  @default(false)
   createdAt DateTime @default(now())
 
   user User? @relation(fields: [userId], references: [id])
 
   @@index([userId, createdAt])
   @@index([exchange, createdAt])
+  @@index([market, createdAt])
+  @@index([positionRef])
 }
 
 model Position {
@@ -97,6 +113,8 @@ model Alert {
   payload   Json
   accepted  Boolean
   reason    String?
+  /// Demo row seeded by `demo seed`
+  demo      Boolean  @default(false)
   createdAt DateTime @default(now())
 
   user User? @relation(fields: [userId], references: [id])

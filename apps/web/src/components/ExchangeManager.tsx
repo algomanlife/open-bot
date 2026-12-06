@@ -3,10 +3,20 @@
 /** Exchange connection management: cards + add-credential dialog. */
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExchangeCard } from "@openbot/ui";
+import { StatusBadge } from "@openbot/ui";
+import { shortenAddress } from "@/lib/format";
 import { get, post, del, type ExchangeList } from "@/lib/api";
 
 const EXCHANGES = ["gains", "dydxv4", "perpetual", "gmx", "bluefin", "hyperliquid"] as const;
+
+const EXCHANGE_NAMES: Record<string, string> = {
+  gains: "Gains Network",
+  dydxv4: "dYdX v4",
+  perpetual: "Perpetual Protocol",
+  gmx: "GMX v2",
+  bluefin: "Bluefin",
+  hyperliquid: "Hyperliquid"
+};
 
 export function ExchangeManager() {
   const queryClient = useQueryClient();
@@ -28,16 +38,18 @@ export function ExchangeManager() {
 
   const removeCredential = useMutation({
     mutationFn: (input: { exchange: string; label: string }) =>
-      del(`/api/exchanges/${input.exchange}/${input.label}`),
+      del(`/api/exchanges/${encodeURIComponent(input.exchange)}/${encodeURIComponent(input.label)}`),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["exchanges"] })
   });
 
-  const exchanges = data?.exchanges ?? [];
+  const exchanges = [...(data?.exchanges ?? [])].sort(
+    (a, b) => Number((data?.credentials ?? []).some((c) => c.exchange === b.exchange)) - Number((data?.credentials ?? []).some((c) => c.exchange === a.exchange))
+  );
 
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-100">Exchange Connections</h2>
+        <h2 className="text-lg font-semibold text-slate-100">Exchange accounts</h2>
         <button
           type="button"
           onClick={() => setDialogOpen(true)}
@@ -48,33 +60,60 @@ export function ExchangeManager() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {exchanges.map((exchange) => (
-          <ExchangeCard
-            key={exchange.exchange}
-            exchange={exchange.exchange}
-            ready={exchange.ready}
-            hasStoredCredential={exchange.hasStoredCredential}
-            labels={exchange.labels}
-            actions={
-              exchange.hasStoredCredential ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    removeCredential.mutate({
-                      exchange: exchange.exchange,
-                      label: exchange.labels[0] ?? "default"
-                    })
-                  }
-                  className="text-xs text-rose-400 underline-offset-2 hover:underline"
-                >
-                  Remove stored credential
-                </button>
-              ) : undefined
-            }
-          />
-        ))}
+        {exchanges.map((exchange) => {
+          const accounts = (data?.credentials ?? []).filter((c) => c.exchange === exchange.exchange);
+          const connected = accounts.length > 0 || exchange.ready;
+          return (
+            <div key={exchange.exchange} className="rounded-xl border border-line bg-surface-raised p-5">
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="text-base font-semibold text-ink">{EXCHANGE_NAMES[exchange.exchange] ?? exchange.exchange}</h3>
+                <StatusBadge
+                  label={accounts.length > 0 ? `${accounts.length} ${accounts.length === 1 ? "account" : "accounts"} connected` : connected ? "Connected" : "Not connected"}
+                  tone={connected ? "success" : "muted"}
+                />
+              </div>
+              {accounts.length > 0 ? (
+                <ul className="mt-4 divide-y divide-line-soft rounded-lg border border-line">
+                  {accounts.map((account) => (
+                    <li key={account.label} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                      <div className="min-w-0">
+                        <p className="font-medium text-ink">{account.label}</p>
+                        {account.address ? (
+                          <button
+                            type="button"
+                            title={`Copy ${account.address}`}
+                            onClick={() => void navigator.clipboard?.writeText(account.address ?? "")}
+                            className="font-mono text-xs text-muted hover:text-mint"
+                          >
+                            {shortenAddress(account.address)}
+                          </button>
+                        ) : (
+                          <p className="text-xs text-muted">API credential</p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Disconnect ${account.label} from ${EXCHANGE_NAMES[exchange.exchange] ?? exchange.exchange}?`)) {
+                            removeCredential.mutate({ exchange: exchange.exchange, label: account.label });
+                          }
+                        }}
+                        className="shrink-0 text-xs text-rose-400 underline-offset-2 hover:underline"
+                      >
+                        Disconnect
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-muted">
+                  {exchange.ready ? "Keys are set in the server environment." : "No account connected."}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
-
       {dialogOpen ? (
         <div
           className="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/80 p-4"

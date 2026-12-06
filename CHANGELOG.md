@@ -6,6 +6,25 @@ and the project adheres to [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+### Added
+- Positions page: every closed position with account, entry, exit, TP1–TP3,
+  stop, result, holding time and P&L, filterable by account.
+- Chart & Alerts: closed positions on the Openfund chart (execution marks,
+  Vela position box with stop and target, TP1/TP2 levels) and a list that
+  jumps to each position.
+- Overview: gross profit and loss, and P&L per exchange account.
+- Exchange accounts with addresses; several accounts per exchange.
+- `demo seed` / `demo remove` (apps/api) for a sample XAU/USD history.
+
+### Fixed
+- Win rate and trade count now use closed trades only (opening fills counted
+  as losses before).
+- The cumulative P&L chart used the last 200 fills and showed only the time.
+- Trade side badges were always red (case mismatch).
+- The chart header kept the previous market's price after a market switch.
+- The sidebar note slid under the menu when the page scrolled.
+- Exchanges page restyled to the Openfund look; disconnect works per account.
+
 ### Changed
 
 - **Open Bot is now an Openfund product.** Renamed from Open Multiroute DEX

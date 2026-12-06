@@ -107,5 +107,7 @@ services:
           property: hostport
       - key: OPENFUND_ORACLE_URL
         value: https://openfi.cloud
+      - key: NEXT_OUTPUT_STANDALONE
+        value: "false"         # `next start` serves .next; only the Docker image needs standalone
       - key: NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID
         sync: false            # the Openfund WalletConnect project id

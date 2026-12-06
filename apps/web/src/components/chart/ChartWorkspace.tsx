@@ -16,6 +16,8 @@ type Props = {
   timeframe?: string;
   onAlert: (alert: VelaAlert, symbol: string) => void;
   onMarket: (symbol: string) => void;
+  /** The mounted chart, once ready (null again when it unmounts) */
+  onReady?: (controller: OpenfundChartController | null) => void;
 };
 
 /** The chart mark the bridge places in the plot's corner (#chart-brand), made
@@ -30,10 +32,10 @@ function ensureChartBrand(): void {
   document.body.appendChild(brand);
 }
 
-export function ChartWorkspace({ symbol, timeframe = "15", onAlert, onMarket }: Props) {
+export function ChartWorkspace({ symbol, timeframe = "15", onAlert, onMarket, onReady }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const handlers = useRef({ onAlert, onMarket });
-  handlers.current = { onAlert, onMarket };
+  const handlers = useRef({ onAlert, onMarket, onReady });
+  handlers.current = { onAlert, onMarket, onReady };
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,6 +61,7 @@ export function ChartWorkspace({ symbol, timeframe = "15", onAlert, onMarket }: 
           controller.on("market:changed", () => handlers.current.onMarket(current()))
         );
         handlers.current.onMarket(current());
+        handlers.current.onReady?.(controller);
       })
       .catch((reason: unknown) => {
         if (!disposed) setError(reason instanceof Error ? reason.message : "the chart could not load");
@@ -67,6 +70,7 @@ export function ChartWorkspace({ symbol, timeframe = "15", onAlert, onMarket }: 
     return () => {
       disposed = true;
       offs.forEach((off) => off());
+      handlers.current.onReady?.(null);
       controller?.destroy();
     };
     // The chart owns its market after mount (its own selector and saved workspace).
