@@ -6,39 +6,41 @@ import { getEngine } from "../lib/engine.js";
 import { prisma } from "../lib/prisma.js";
 import { broadcastHub } from "../lib/ws.js";
 import { logger } from "../lib/logger.js";
-import { OmdbError } from "@omdb/core";
+import { OpenBotError } from "@openbot/core";
 
 export type IngestResult = {
   status: number;
   body: { accepted: boolean; reason?: string; simulated?: boolean };
 };
 
+/**
+ * `webhook`: the public TradingView endpoint; the alert must carry
+ * WEBHOOK_PASSPHRASE. `dashboard`: a signal from an authenticated owner
+ * session (chart alerts, the signal panel); the session is the proof.
+ */
+export type AlertOrigin = "webhook" | "dashboard";
+
 export async function processAlert(
   userId: string | null,
   payload: unknown,
-  options: { checkPassphrase: boolean }
+  origin: AlertOrigin
 ): Promise<IngestResult> {
   const engine = getEngine();
-  // Trusted internal calls (dashboard signals) skip the client-supplied
-  // passphrase: the server injects its own instead.
-  const routed =
-    options.checkPassphrase || typeof payload !== "object" || payload === null
-      ? payload
-      : {
-          ...(payload as Record<string, unknown>),
-          passphrase: process.env.WEBHOOK_PASSPHRASE ?? undefined
-        };
+  /* what is stored and broadcast never contains the passphrase */
+  const stored = redactPayload(payload);
   try {
-    const outcome = await engine.route(routed);
-    await persistAlert(userId, payload, outcome.accepted, outcome.reason ?? null);
+    const outcome = await engine.route(payload, {
+      source: origin === "dashboard" ? "trusted" : "webhook"
+    });
+    await persistAlert(userId, stored, outcome.accepted, outcome.reason ?? null);
     broadcastHub.publish({ type: "alert", data: outcome });
     if (outcome.accepted) {
       return { status: 200, body: { accepted: true } };
     }
     return { status: 200, body: { accepted: false, reason: outcome.reason } };
   } catch (error) {
-    if (error instanceof OmdbError) {
-      await persistAlert(userId, payload, false, error.message);
+    if (error instanceof OpenBotError) {
+      await persistAlert(userId, stored, false, error.message);
       broadcastHub.publish({
         type: "alert",
         data: { accepted: false, reason: error.message }
@@ -46,7 +48,7 @@ export async function processAlert(
       return { status: error.statusCode, body: { accepted: false, reason: error.message } };
     }
     logger.error({ error }, "Alert routing failed unexpectedly");
-    await persistAlert(userId, payload, false, "internal error");
+    await persistAlert(userId, stored, false, "internal error");
     return { status: 500, body: { accepted: false, reason: "internal error" } };
   }
 }
@@ -71,6 +73,13 @@ async function persistAlert(
   } catch (error) {
     logger.error({ error }, "Failed to persist alert log");
   }
+}
+
+/** A copy of the alert without its passphrase (safe to store and show). */
+export function redactPayload(payload: unknown): unknown {
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return payload;
+  const { passphrase: _passphrase, ...rest } = payload as Record<string, unknown>;
+  return rest;
 }
 
 function extractField(payload: unknown, field: string): string | null {

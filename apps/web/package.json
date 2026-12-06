@@ -1,20 +1,22 @@
 {
-  "name": "@omdb/web",
-  "version": "2.0.0",
-  "description": "Next.js 15 dashboard for Open Multiroute DEX Bot",
-  "license": "MIT",
+  "name": "@openbot/web",
+  "version": "3.0.0",
+  "description": "Open Bot dashboard (Next.js 15): the Openfund chart, alert rules and DEX routing",
+  "license": "GPL-3.0-only",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
-    "lint": "next lint",
+    "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "clean": "rm -rf .next .turbo"
+    "clean": "rm -rf .next .turbo",
+    "test": "vitest run",
+    "predev": "node ../../scripts/sync-openfund.mjs --check",
+    "prebuild": "node ../../scripts/sync-openfund.mjs --check"
   },
   "dependencies": {
-    "@luxalgo/vela": "^0.10.0",
-    "@omdb/ui": "workspace:*",
+    "@openbot/ui": "workspace:*",
     "@rainbow-me/rainbowkit": "^2.2.4",
     "@tanstack/react-query": "^5.62.11",
     "next": "^15.1.6",
@@ -31,6 +33,7 @@
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
   }
 }

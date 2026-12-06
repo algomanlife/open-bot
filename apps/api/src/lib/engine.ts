@@ -7,7 +7,7 @@ import {
   DexRegistry,
   TradingEngine,
   type OrderFilledEvent
-} from "@omdb/core";
+} from "@openbot/core";
 import { prisma } from "./prisma.js";
 import { broadcastHub } from "./ws.js";
 import { logger } from "./logger.js";

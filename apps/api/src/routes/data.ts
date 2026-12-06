@@ -27,7 +27,7 @@ export async function dataRoutes(app: FastifyInstance): Promise<void> {
   app.get(
     "/api/positions",
     { preHandler: [requireAuth] },
-    async (request) => {
+    async () => {
       const positions = await prisma.position.findMany({
         where: { status: "OPEN" },
         orderBy: { openedAt: "desc" }
@@ -73,5 +73,5 @@ export async function dataRoutes(app: FastifyInstance): Promise<void> {
     }
   );
 
-  app.get("/healthz", async () => ({ status: "ok", app: "open-multiroute-dex-bot" }));
+  app.get("/healthz", async () => ({ status: "ok", app: "open-bot" }));
 }

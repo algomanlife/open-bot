@@ -1,11 +1,11 @@
 # User Guide (Traders)
 
-How to run Open Multiroute DEX Bot and route your TradingView strategies to
+How to run Open Bot and route your TradingView strategies to
 DEXes.
 
 ## 1. Install
 
-Fastest: [Docker Quick Start](../README.md#-quick-start). Manual setups: see
+Fastest: [Quick start](../README.md#quick-start). Manual setups: see
 [Deployment](DEPLOYMENT.md).
 
 ## 2. Configure your exchange account
@@ -34,16 +34,16 @@ Every alert must then include `"passphrase": "<same value>"`.
 ## 4. Create the TradingView alert
 
 - **Condition**: your strategy signal
-- **Webhook URL**: `https://your-host/api/webhook`
+- **Webhook URL**: `https://bot.openfi.cloud/api/webhook` (or your own dashboard host)
 - **Message** (JSON):
 
 ```json
 {
   "exchange": "hyperliquid",
   "strategy": "eth-momentum",
-  "market": "ETH",
+  "market": "ETH_USD",
   "order": "buy",
-  "price": "{{close}}",
+  "price": {{close}},
   "position": "long",
   "reverse": false,
   "size": 0.1,
@@ -66,17 +66,38 @@ Every alert must then include `"passphrase": "<same value>"`.
 
 ## 5. Watch the dashboard
 
-Sign in at `http://your-host:3001` with the same wallet you configured for
-trading (or any wallet, for read-only views if your deployment allows it).
+Put your wallet address in `OWNER_WALLETS`, then sign in at
+`https://bot.openfi.cloud` (or `http://your-host:3001`) with that wallet, as
+on openfi.cloud: connect, then sign one message on Arbitrum One. Other wallets are refused: Open Bot
+is single-operator and shows the deployment's trades only to its owners.
 You get: KPIs, cumulative P&L, open positions, full trade history, alert log
 with rejection reasons, and exchange connection status.
 
-## 6. Troubleshooting alerts
+## 6. Trade from Openfund chart alerts
+
+**Chart & Alerts** shows the Openfund chart (the one on openfi.cloud) with
+Open Oracle prices.
+
+1. Open the chart's **Indicators** menu and add Price Action Concepts or
+   Smart Money Concepts (Open Algo V5 draws signals but raises no alerts).
+2. In **Alert rules**, enable a rule such as *Bullish CHoCH → Open long* and
+   *Bearish CHoCH → Open short*. Leave the indicator on *Any* or pick one.
+   *Reverse* closes the opposite position first.
+3. In **Routing**, pick the exchange, strategy name and size (in the base
+   asset), then press **Disarmed** to arm it.
+
+Every alert appears in the signal feed; routed ones show the engine's answer.
+Alerts fire on live bars only, and only while the page is open. A chart alert
+whose message is a JSON signal (as in step 4) routes as written; a price
+level routes once when the live price crosses it. Rules are kept in this
+browser.
+
+## 7. Troubleshooting alerts
 
 | Dashboard shows                 | Meaning                                            |
 | ------------------------------- | -------------------------------------------------- |
 | Rejected · "not valid"          | JSON shape wrong — check field names/types         |
-| Rejected · "Passphrase"         | `passphrase` missing or mismatched                 |
+| 401 · "Passphrase"              | `passphrase` missing or mismatched                 |
 | Rejected · "must be one of"     | unknown `exchange` value                           |
 | 503 · "not ready"               | DEX credential env var missing/invalid             |
 | Skipped · "first-flat-close"    | expected: first alert was a close — nothing opened |

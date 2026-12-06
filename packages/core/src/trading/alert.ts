@@ -2,8 +2,9 @@
  * TradingView alert schema and business-rule validation.
  * Ported from the upstream `validateAlert.ts` with Zod for strict typing.
  */
+import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { AlertValidationError } from "../errors.js";
+import { AlertValidationError, WebhookAuthError, WebhookNotConfiguredError } from "../errors.js";
 import { getStrategyStore } from "../utils/strategyStore.js";
 import type { AlertObject, DexKey } from "../types/index.js";
 
@@ -36,12 +37,32 @@ export const alertSchema = z.object({
 });
 
 /**
+ * Where an alert comes from. `webhook` (the default) is the public
+ * TradingView endpoint and must carry WEBHOOK_PASSPHRASE; `trusted` is a
+ * signal from an authenticated dashboard session, checked by the API.
+ */
+export type AlertSource = "webhook" | "trusted";
+export type ValidateOptions = { source?: AlertSource };
+
+/** Constant-time passphrase comparison (hashing equalises the lengths). */
+export function passphraseMatches(
+  provided: string | undefined,
+  expected: string
+): boolean {
+  if (typeof provided !== "string") return false;
+  const a = createHash("sha256").update(provided).digest();
+  const b = createHash("sha256").update(expected).digest();
+  return timingSafeEqual(a, b);
+}
+
+/**
  * Validate an incoming alert body. Throws {@link AlertValidationError} on
  * schema violations; returns the parsed alert together with a "skip" flag
  * when the alert is a first-order flat close (legacy upstream behaviour).
  */
 export function validateAlert(
-  raw: unknown
+  raw: unknown,
+  options: ValidateOptions = {}
 ): { alert: AlertObject; skip: "first-flat-close" | null } {
   const parsed = alertSchema.safeParse(raw);
   if (!parsed.success) {
@@ -52,10 +73,16 @@ export function validateAlert(
       }))
     });
   }
-  const alert = parsed.data as AlertObject;
+  /* The passphrase is checked here and then dropped: it never reaches a
+     DEX client, a log line or the alert log. */
+  const { passphrase, ...alert } = parsed.data as AlertObject;
 
-  if (process.env.WEBHOOK_PASSPHRASE && alert.passphrase !== process.env.WEBHOOK_PASSPHRASE) {
-    throw new AlertValidationError("Passphrase does not match configuration");
+  if (options.source !== "trusted") {
+    const expected = process.env.WEBHOOK_PASSPHRASE;
+    if (!expected) throw new WebhookNotConfiguredError();
+    if (!passphraseMatches(passphrase, expected)) {
+      throw new WebhookAuthError();
+    }
   }
 
   if (!SUPPORTED_EXCHANGES.includes(alert.exchange as DexKey)) {

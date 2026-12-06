@@ -67,12 +67,12 @@ export abstract class AbstractDexClient {
         Promise.resolve(handler(event))
       )
     );
-    if (process.env.OMDB_EXPORT_DIR) this.exportToCsv(event);
+    if (process.env.OPENBOT_EXPORT_DIR) this.exportToCsv(event);
   }
 
-  /** Optional CSV export (enabled via OMDB_EXPORT_DIR env var). */
+  /** Optional CSV export (enabled via OPENBOT_EXPORT_DIR env var). */
   private exportToCsv(event: OrderFilledEvent): void {
-    const dir = process.env.OMDB_EXPORT_DIR!;
+    const dir = process.env.OPENBOT_EXPORT_DIR!;
     const file = path.join(dir, `tradeHistory_${event.exchange}.csv`);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     if (!fs.existsSync(file)) {

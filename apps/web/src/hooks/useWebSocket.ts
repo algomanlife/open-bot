@@ -10,11 +10,14 @@ export type WsEvent =
   | { type: "alert"; data: unknown }
   | { type: "position"; data: unknown };
 
-export function useWebSocket(): void {
+/** Same-origin WebSocket: the browser sends the session cookie with the upgrade. */
+export function useWebSocket(enabled: boolean): void {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    const wsUrl = API_URL.replace(/^http/, "ws") + "/ws";
+    if (!enabled) return;
+    const base = API_URL || window.location.origin;
+    const wsUrl = base.replace(/^http/, "ws") + "/ws";
     let socket: WebSocket | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let closed = false;
@@ -39,8 +42,9 @@ export function useWebSocket(): void {
           void queryClient.invalidateQueries({ queryKey: ["positions"] });
         }
       };
-      socket.onclose = () => {
-        if (!closed) {
+      socket.onclose = (event: CloseEvent) => {
+        /* 4401: the session is not valid; reconnecting would not help */
+        if (!closed && event.code !== 4401) {
           reconnectTimer = setTimeout(connect, 3000);
         }
       };
@@ -52,5 +56,5 @@ export function useWebSocket(): void {
       if (reconnectTimer) clearTimeout(reconnectTimer);
       socket?.close();
     };
-  }, [queryClient]);
+  }, [queryClient, enabled]);
 }

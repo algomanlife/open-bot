@@ -6,6 +6,7 @@ import rateLimit from "@fastify/rate-limit";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import websocket from "@fastify/websocket";
+import cookie from "@fastify/cookie";
 import { fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
 import { corsOrigins, loadEnv } from "./config.js";
 import { authRoutes } from "./routes/auth.js";
@@ -16,19 +17,23 @@ import { exchangeRoutes } from "./routes/exchanges.js";
 import { dataRoutes } from "./routes/data.js";
 import { broadcastHub } from "./lib/ws.js";
 import { appRouter, createContext } from "./trpc/router.js";
-import { OmdbError } from "@omdb/core";
+import { resolveUser } from "./plugins/auth.js";
+import { OpenBotError } from "@openbot/core";
 
 export async function buildApp() {
   const env = loadEnv();
 
   const app = Fastify({
-    logger: { level: env.LOG_LEVEL, base: { app: "open-multiroute-dex-bot" } }
+    logger: { level: env.LOG_LEVEL, base: { app: "open-bot" } },
+    trustProxy: env.TRUST_PROXY
   });
+
+  await app.register(cookie);
 
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cors, { origin: corsOrigins(env) });
   await app.register(rateLimit, {
-    global: false,
+    global: true,
     max: 300,
     timeWindow: "1 minute"
   });
@@ -38,10 +43,9 @@ export async function buildApp() {
     openapi: {
       openapi: "3.0.0",
       info: {
-        title: "Open Multiroute DEX Bot API",
-        description:
-          "A comprehensive open-source trading bot that routes TradingView alerts to multiple DEXes",
-        version: "2.0.0"
+        title: "Open Bot API",
+        description: "Open Bot by Openfund: routes TradingView and Openfund chart alerts to DEXes",
+        version: "3.0.0"
       },
       servers: [{ url: `http://localhost:${env.API_PORT}` }],
       components: {
@@ -51,7 +55,10 @@ export async function buildApp() {
       }
     }
   });
-  await app.register(swaggerUi, { routePrefix: "/docs" });
+  /* the interactive API explorer is a development aid only */
+  if (env.NODE_ENV !== "production") {
+    await app.register(swaggerUi, { routePrefix: "/docs" });
+  }
 
   await app.register(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -62,9 +69,17 @@ export async function buildApp() {
     }
   );
 
-  // WebSocket endpoint for realtime dashboard updates.
-  app.get("/ws", { websocket: true }, (socket) => {
+  // WebSocket endpoint for realtime dashboard updates. The browser sends the
+  // HttpOnly session cookie with the upgrade request (same origin); without a
+  // valid owner session the socket is closed at once.
+  app.get("/ws", { websocket: true }, async (socket, request) => {
+    const user = await resolveUser(request).catch(() => null);
+    if (!user) {
+      socket.close(4401, "unauthorized");
+      return;
+    }
     broadcastHub.add(socket);
+    socket.send(JSON.stringify({ type: "ready" }));
   });
 
   await app.register(authRoutes);
@@ -75,7 +90,7 @@ export async function buildApp() {
   await app.register(dataRoutes);
 
   app.setErrorHandler((error: FastifyError, _request, reply) => {
-    if (error instanceof OmdbError) {
+    if (error instanceof OpenBotError) {
       return reply.code(error.statusCode).send({
         error: error.code,
         message: error.message

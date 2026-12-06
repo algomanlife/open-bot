@@ -175,9 +175,8 @@ export class PerpClient extends AbstractDexClient {
 		const tickerSymbol = alertMessage.market.replace('_', '');
 		const side = orderSide;
 
-		const referralCode = process.env.PERPETUAL_REFERRAL_CODE
-			? process.env.PERPETUAL_REFERRAL_CODE
-			: '0xibuki';
+		/* opt-in only: no referral code is sent unless the operator sets one */
+		const referralCode = process.env.PERPETUAL_REFERRAL_CODE?.trim() || undefined;
 
 		const orderParams: perpOrderParams = {
 			tickerSymbol,

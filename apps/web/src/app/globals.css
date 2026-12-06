@@ -1,16 +1,72 @@
+/* Openfund brand faces: Ubuntu (Latin, digits) and Dastkhat (Persian/Arabic),
+   the only two faces Openfund uses. Synced from the Openfund repo. */
+@import url("/assets/fonts/dastkhat/dastkhat.css");
+
+@font-face { font-family: "Ubuntu"; src: url("/assets/ubuntu-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Ubuntu"; src: url("/assets/ubuntu-700.woff2") format("woff2"); font-weight: 500 700; font-style: normal; font-display: swap; }
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
   color-scheme: dark;
-  --omdb-bg: #020617;
-  --omdb-raised: #0f172a;
-  --omdb-accent: #22d3ee;
+  --ob-bg: #060808;
+  --ob-surface: #0a100d;
+  --ob-text: #f1f3ef;
+  --ob-muted: #93a29a;
+  --ob-line: #ffffff18;
+  --ob-mint: #82e7bd;
 }
 
 body {
-  background-color: var(--omdb-bg);
-  color: #e2e8f0;
+  background: var(--ob-bg);
+  color: var(--ob-text);
+  font-family: Ubuntu, Dastkhat, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+::selection { background: #82e7bd44; }
+:focus-visible { outline: 2px solid var(--ob-mint); outline-offset: 2px; }
+
+@layer components {
+  /* Openfund surfaces: obsidian page, deep-green cards, hairline borders */
+  .of-card { @apply rounded-xl border border-line bg-surface shadow-card; }
+  .of-btn { @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-sm px-3 text-[12.5px] font-bold transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .of-btn-light { @apply of-btn border border-paper bg-paper text-[#09100c] hover:bg-white; }
+  .of-btn-ghost { @apply of-btn border border-line text-ink hover:border-mint/60; }
+  .of-btn-mint { @apply of-btn bg-gradient-to-b from-mint-300 to-mint text-[#04140c] shadow-glow hover:from-mint-200; }
+  .of-eyebrow { @apply text-[11px] font-bold uppercase tracking-[0.14em] text-mint; }
+}
+
+/* ── Openfund chart branding (verbatim from Openfund legacy/terminal.css) ── */
+.chart-brand {
+  position: absolute; bottom: 46px; left: 56px; z-index: 6; display: flex; align-items: baseline; gap: 1px;
+  color: #f1f3ef; user-select: none; direction: ltr; cursor: default;
+  font-family: Ubuntu, Dastkhat, system-ui, sans-serif; line-height: 1;
+  padding: 6px 8px 6px 2px; margin: -6px 0 0 -2px;
+}
+body > .chart-brand { display: none; }
+.chart-brand.in-plot {
+  left: calc(var(--vela-toolbar-gutter, 0px) + 10px);
+  bottom: calc(var(--vela-price-pane-bottom, 0px) + 10px);
+  margin: 0; padding: 6px 8px 4px 0; z-index: 6;
+}
+.chart-brand.in-plot.above-footprint { bottom: calc(var(--vela-price-pane-bottom, 0px) + 34px); }
+.chart-brand .brand-o { font-size: 24px; font-weight: 700; color: #82e7bd; transition: text-shadow .3s; line-height: 1; }
+.chart-brand:hover .brand-o { text-shadow: 0 0 12px #82e7bd88; }
+.chart-brand .brand-rest {
+  font-size: 17px; font-weight: 700; color: #f1f3ef; max-width: 0; overflow: hidden; opacity: 0;
+  transition: max-width .45s cubic-bezier(.16, 1, .3, 1), opacity .3s; white-space: nowrap; letter-spacing: -.4px;
+}
+.chart-brand:hover .brand-rest { max-width: 100px; opacity: 1; }
+.chart-brand small {
+  font-size: 8.5px; color: #b7c8bd; margin-left: 10px; opacity: 0; transform: translateX(-6px);
+  transition: opacity .3s, transform .3s; white-space: nowrap; font-weight: 500;
+}
+.chart-brand:hover small { opacity: 1; transform: none; }
+.of-oracle-badge {
+  display: inline-block; margin-inline-end: 3px;
+  color: #82e7bd; font: 700 15px/1 Ubuntu, sans-serif;
+}
+.openfund-chart { position: relative; direction: ltr; }

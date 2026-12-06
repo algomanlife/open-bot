@@ -14,16 +14,9 @@ export async function webhookRoutes(app: FastifyInstance): Promise<void> {
       }
     },
     async (request, reply) => {
-      const userId =
-        typeof request.query === "object" &&
-        request.query !== null &&
-        "userId" in request.query
-          ? String((request.query as { userId: unknown }).userId)
-          : null;
-
-      const outcome = await processAlert(userId, request.body, {
-        checkPassphrase: true
-      });
+      /* The webhook is not tied to a user: a client-supplied ?userId= was
+         spoofable and is ignored. The passphrase is the only credential. */
+      const outcome = await processAlert(null, request.body, "webhook");
       return reply.code(outcome.status).send(outcome.body);
     }
   );

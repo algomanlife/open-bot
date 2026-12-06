@@ -10,7 +10,7 @@ import {
   UnknownExchangeError
 } from "../errors.js";
 import type { AlertObject, RouteOutcome } from "../types/index.js";
-import { validateAlert } from "./alert.js";
+import { validateAlert, type ValidateOptions } from "./alert.js";
 import { withRetry } from "../utils/retry.js";
 
 export type GetClient = (exchange: string) => AbstractDexClient | undefined;
@@ -22,10 +22,10 @@ export class TradingEngine {
   ) {}
 
   /** Validate + route one webhook alert. Never throws for user errors. */
-  async route(raw: unknown): Promise<RouteOutcome> {
+  async route(raw: unknown, options: ValidateOptions = {}): Promise<RouteOutcome> {
     let alert: AlertObject;
     try {
-      const result = validateAlert(raw);
+      const result = validateAlert(raw, options);
       if (result.skip) {
         return {
           accepted: false,
@@ -53,7 +53,7 @@ export class TradingEngine {
     if (!client) {
       throw new UnknownExchangeError(
         alert.exchange,
-        ["dydxv4", "perpetual", "gmx", "bluefin", "hyperliquid"]
+        ["dydxv4", "perpetual", "gmx", "gains", "bluefin", "hyperliquid"]
       );
     }
 

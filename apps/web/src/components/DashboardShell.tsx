@@ -3,37 +3,35 @@
 /** Dashboard chrome: top nav + sidebar + mobile menu + wallet chip. */
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { BrandMark, OPENFUND_PRODUCTS } from "@/components/BrandMark";
 import { usePathname } from "next/navigation";
-import { useAccount } from "wagmi";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { signOut } from "@/lib/auth";
-import { getToken } from "@/lib/api";
+import { useSession } from "@/lib/session";
 import { shortenAddress } from "@/lib/format";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview" },
   { href: "/dashboard/positions", label: "Positions" },
   { href: "/dashboard/trades", label: "Trades" },
-  { href: "/dashboard/chart", label: "Chart & Signals" },
-  { href: "/dashboard/alerts", label: "Alerts" },
+  { href: "/dashboard/chart", label: "Chart & Alerts" },
+  { href: "/dashboard/alerts", label: "Alert log" },
   { href: "/dashboard/exchanges", label: "Exchanges" },
   { href: "/dashboard/settings", label: "Settings" }
 ] as const;
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { address, isConnected } = useAccount();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const authed = Boolean(getToken());
+  const { status, user, signOut } = useSession();
+  const authed = status === "authenticated";
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4">
+      <header className="sticky top-0 z-20 border-b border-line-soft bg-obsidian/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-[72px] max-w-[1440px] items-center gap-4 px-4 lg:px-6">
           <button
             type="button"
-            className="rounded-md p-2 text-slate-400 hover:text-slate-100 md:hidden"
+            className="of-btn-ghost px-2 md:hidden"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((open) => !open)}
@@ -42,19 +40,29 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <path d="M2 4.5h16v1.5H2v-1.5Zm0 5h16v1.5H2v-1.5Zm0 5h16v1.5H2v-1.5Z" />
             </svg>
           </button>
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <Image src="/logo.svg" alt="Open Multiroute DEX Bot" width={28} height={28} priority />
-            <span className="hidden text-sm font-semibold text-slate-100 sm:inline">
-              Open Multiroute DEX Bot
-            </span>
+          <Link href="/dashboard" aria-label="Open Bot by Openfund — dashboard">
+            <BrandMark />
           </Link>
+          <nav aria-label="Openfund products" className="ml-6 hidden items-center gap-5 text-[11px] text-ink-300 lg:flex">
+            {OPENFUND_PRODUCTS.map((product) =>
+              product.name === "Open Bot" ? (
+                <span key={product.name} className="text-mint" aria-current="true">
+                  {product.name}
+                </span>
+              ) : (
+                <a key={product.name} href={product.href} title={product.note} className="hover:text-ink" target="_blank" rel="noreferrer">
+                  {product.name}
+                </a>
+              )
+            )}
+          </nav>
           <div className="ml-auto flex items-center gap-3">
-            {authed && isConnected && address ? (
+            {authed && user ? (
               <span
-                className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs text-slate-300"
-                title={address}
+                className="hidden rounded-sm border border-line px-3 py-2 text-xs text-ink-300 sm:inline"
+                title={user.walletAddress}
               >
-                {shortenAddress(address)}
+                {shortenAddress(user.walletAddress)}
               </span>
             ) : null}
             <ConnectButton.Custom>
@@ -71,7 +79,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                         <button
                           type="button"
                           onClick={openConnectModal}
-                          className="rounded-lg bg-cyan-500 px-4 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400"
+                          className="of-btn-light"
                         >
                           Connect Wallet
                         </button>
@@ -81,7 +89,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       <button
                         type="button"
                         onClick={openAccountModal}
-                        className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-300 hover:border-slate-500"
+                        className="of-btn-ghost"
                       >
                         {account.displayName}
                       </button>
@@ -94,7 +102,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="text-xs text-slate-400 underline-offset-2 hover:text-slate-100 hover:underline"
+                className="of-btn-ghost text-ink-300"
               >
                 Sign out
               </button>
@@ -102,7 +110,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         {mobileOpen ? (
-          <nav aria-label="Dashboard navigation" className="border-t border-slate-800 md:hidden">
+          <nav aria-label="Dashboard navigation" className="border-t border-line md:hidden">
             <ul>
               {NAV_ITEMS.map((item) => (
                 <li key={item.href}>
@@ -110,8 +118,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     href={item.href}
                     className={`block px-4 py-3 text-sm ${
                       pathname === item.href
-                        ? "bg-slate-900 text-cyan-300"
-                        : "text-slate-300 hover:bg-slate-900"
+                        ? "bg-surface-raised text-mint"
+                        : "text-ink-300 hover:bg-surface"
                     }`}
                   >
                     {item.label}
@@ -123,19 +131,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         ) : null}
       </header>
 
-      <div className="mx-auto flex max-w-7xl gap-6 px-4 py-6">
+      <div className="mx-auto flex max-w-[1440px] gap-6 px-4 py-6 lg:px-6">
         <aside className="hidden w-52 shrink-0 md:block" aria-label="Sidebar">
-          <nav>
+          <nav className="sticky top-24">
+            <p className="of-eyebrow mb-3 px-3">Open Bot</p>
             <ul className="space-y-1">
               {NAV_ITEMS.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
                     aria-current={pathname === item.href ? "page" : undefined}
-                    className={`block rounded-lg px-3 py-2 text-sm ${
+                    className={`block rounded-md border px-3 py-2 text-sm transition ${
                       pathname === item.href
-                        ? "bg-slate-900 text-cyan-300"
-                        : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
+                        ? "border-mint/25 bg-mint/10 text-mint"
+                        : "border-transparent text-ink-300 hover:bg-surface hover:text-ink"
                     }`}
                   >
                     {item.label}
@@ -144,6 +153,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               ))}
             </ul>
           </nav>
+          <p className="mt-8 px-3 text-[11px] leading-relaxed text-ink-500">
+            Open Bot is an Openfund product. It trades with your own exchange keys; Openfund Prop accounts are separate.
+          </p>
         </aside>
         <main className="min-w-0 flex-1">{children}</main>
       </div>

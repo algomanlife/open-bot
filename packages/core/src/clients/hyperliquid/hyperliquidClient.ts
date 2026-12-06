@@ -6,9 +6,18 @@ import { ethers } from 'ethers';
 import * as fs from 'node:fs';
 import { config } from '../../utils/env.js';
 
-const REFERRAL_CODE = '0XIBUKI';
-const BUILDER_ADDRESS: `0x${string}` =
-	'0x0000000000000000000000000000000000000000';
+/* Referral and builder fee are opt-in only (Open Bot sets nothing on a
+   user's account by default): HYPERLIQUID_REFERRAL_CODE applies a referral
+   code once, and a builder fee is attached only when both
+   HYPERLIQUID_BUILDER_ADDRESS and a positive HYPERLIQUID_BUILDER_FEE are set. */
+const referralCode = (): string | null =>
+	process.env.HYPERLIQUID_REFERRAL_CODE?.trim() || null;
+const builderAddress = (): `0x${string}` | null => {
+	const value = process.env.HYPERLIQUID_BUILDER_ADDRESS?.trim();
+	return value && /^0x[0-9a-fA-F]{40}$/.test(value) && !/^0x0{40}$/.test(value)
+		? (value as `0x${string}`)
+		: null;
+};
 
 export class HyperliquidHelper {
 	readonly info: InfoClient;
@@ -252,7 +261,8 @@ export class HyperliquidClient extends AbstractDexClient {
 				if (!helper) return;
 
 				// Attempt to set referrer on first order
-				if (!this.referrerAttempted) {
+				const code = referralCode();
+				if (code && !this.referrerAttempted) {
 					this.referrerAttempted = true;
 					try {
 						const referralState = await helper.info.referral({
@@ -260,7 +270,7 @@ export class HyperliquidClient extends AbstractDexClient {
 						});
 						if (!referralState.referredBy) {
 							await helper.exchange.setReferrer({
-								code: REFERRAL_CODE
+								code
 							});
 						}
 					} catch (error) {
@@ -269,11 +279,8 @@ export class HyperliquidClient extends AbstractDexClient {
 				}
 
 				// Build builder fee
-				const builderFee: number = config.get('Hyperliquid.User.builderFee');
-				const builder = {
-					b: BUILDER_ADDRESS,
-					f: builderFee
-				};
+				const builderFee: number = Number(config.get('Hyperliquid.User.builderFee')) || 0;
+				const builderTo = builderAddress();
 
 				const orderRequest: any = {
 					orders: [
@@ -289,8 +296,8 @@ export class HyperliquidClient extends AbstractDexClient {
 					grouping: 'na' as const
 				};
 
-				if (builderFee > 0) {
-					orderRequest.builder = builder;
+				if (builderTo && builderFee > 0) {
+					orderRequest.builder = { b: builderTo, f: builderFee };
 				}
 
 				console.log('Hyperliquid orderRequest:', JSON.stringify(orderRequest));

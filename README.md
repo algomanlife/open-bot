@@ -1,164 +1,237 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="Open Multiroute DEX Bot banner" width="100%" />
+<img src="assets/logo.svg" alt="Openfund mark" width="72" />
 
-# Open Multiroute DEX Bot
+# Open Bot
 
-**A comprehensive open-source trading bot that routes TradingView alerts to multiple DEXes with a modern dashboard.**
+**Openfund's alert router.** TradingView webhooks and Openfund chart alerts,
+routed to six DEXes with your own keys.
 
-[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](CHANGELOG.md)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Coverage](https://img.shields.io/badge/coverage-vitest-brightgreen)](packages/core)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-82e7bd.svg?labelColor=0c1412)](LICENSE)
+[![CI](https://github.com/algomanlife/open-bot/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![Openfund](https://img.shields.io/badge/an_Openfund_product-openfi.cloud-82e7bd.svg?labelColor=0c1412)](https://openfi.cloud)
 
-[Quick Start](#-quick-start) · [Supported DEXes](#-supported-dexes) · [Architecture](#%EF%B8%8F-architecture) · [Dashboard](#%EF%B8%8F-dashboard) · [Docs](docs/)
+[Openfund products](#openfund-products) · [What it does](#what-it-does) · [Quick start](#quick-start) · [Alerts](#alerts) · [Security model](#security-model) · [Docs](docs/)
 
 </div>
 
----
+<a name="openfund-products"></a>
 
-## ✨ Features
+## An Openfund product
 
-- 🔀 **Multiroute engine** — one webhook, five DEXes: route each alert to the exchange of your choice
-- ⚡ **TradingView-native** — plain JSON alerts, passphrase protection, `reverse` position sizing preserved from the upstream project
-- 📊 **Modern dashboard** — Next.js 15 + React 19 with KPIs, P&L charts, positions, alert log and exchange management
-- 🔐 **SIWE authentication** — sign in with your Ethereum wallet, no passwords
-- 🛡️ **Credentials at rest encrypted** — AES-256-GCM, keys never leave the server
-- 🔄 **Realtime** — WebSocket push for trades, alerts and positions
-- 🧪 **Type-safe end-to-end** — strict TypeScript, Zod validation, tRPC + OpenAPI
-- 📈 **Built-in charting** — Vela Charts embedded in the dashboard; script alerts
-  and price levels route straight to the engine, and a Gains demo/test panel
-  verifies order placement before going live
-- 🐳 **One-command deploy** — docker compose up and you're running
-- 🧱 **Monorepo** — Turborepo with shared `@omdb/core` engine and `@omdb/ui` components
+Openfund is a family of trading products that share one brand, one chart and
+one price service (Open Oracle):
 
-## 🎯 Supported DEXes
+| Product | What it is | Where |
+| --- | --- | --- |
+| **Openfund Prop** | Prop trading challenges, funded accounts and the web terminal | [openfi.cloud](https://openfi.cloud) · [algomanlife/openfund](https://github.com/algomanlife/openfund) |
+| **Open Trade** | Desktop workspace with one to four independent Vela charts | [apps/open-trade](https://github.com/algomanlife/openfund/tree/main/apps/open-trade) |
+| **Open Bot** | Self-hosted alert router: TradingView and Openfund chart alerts to your own DEX accounts | this repository |
 
-| Exchange            | Network(s)      | Alert `exchange` value | Status |
-| ------------------- | --------------- | ---------------------- | ------ |
-| dYdX v4             | mainnet / testnet | `dydxv4` or `dydx`   | ✅     |
-| Hyperliquid         | mainnet / testnet | `hyperliquid`        | ✅     |
-| GMX v2              | Arbitrum        | `gmx`                  | ✅     |
-| Perpetual Protocol  | Optimism        | `perpetual`            | ✅     |
-| Bluefin             | Sui mainnet     | `bluefin`              | ✅     |
-| Gains Network       | Arbitrum (+ testnet demo) | `gains`     | ✅     |
+Open Bot is a separate product with its own repository and license. It trades
+on **your** exchange accounts with **your** keys; it is not connected to
+Openfund Prop accounts, challenges, risk limits or payouts.
 
-## 🏗️ Architecture
+<p align="center">
+<img src="assets/readme/open-bot.svg" width="49%" alt="Open Bot: Openfund's alert router. TradingView webhooks and Openfund chart alerts, routed to six DEXes with your own keys." />
+</p>
+
+<a name="what-it-does"></a>
+
+## What it does
+
+<img src="docs/assets/screenshots/chart-alerts.jpg" alt="Open Bot Chart & Alerts: the Openfund chart with Smart Money Concepts, an Internal Bearish CHoCH alert in the signal feed, and the routing panel" width="100%" />
+
+- **One webhook, six DEXes.** A TradingView alert names its exchange and Open
+  Bot places the order: Gains Network, Hyperliquid, dYdX v4, GMX v2,
+  Perpetual Protocol, Bluefin.
+- **The Openfund chart.** The dashboard embeds exactly the chart openfi.cloud
+  and Open Trade use: the Vela workspace with the Openfund indicators (Open
+  Algo V5, Price Action Concepts, Smart Money Concepts) and Open Oracle data.
+  The files are copied byte for byte from the Openfund repository and pinned
+  ([PROVENANCE.json](apps/web/public/assets/openfund/PROVENANCE.json)).
+- **Indicator alert rules.** Map an Openfund indicator alert (Bullish CHoCH,
+  Bearish BOS, order block breakouts, FVGs…) to open or close a position.
+  JSON alerts and one-shot price levels route too. Nothing routes until you
+  arm it.
+- **Dashboard.** Positions, trades, P&L, alert log and exchange settings, in
+  the Openfund look, with wallet sign-in (SIWE) for the owner wallets only.
+- **Self-hosted.** Docker Compose (Postgres, API, dashboard) on your own
+  server; keys stay in your environment.
+
+### Supported DEXes
+
+| Exchange | Network | Alert `exchange` | Market in alerts |
+| --- | --- | --- | --- |
+| Gains Network | Arbitrum (Sepolia demo by default) | `gains` | `BTC_USD` → `BTC/USD` |
+| Hyperliquid | mainnet / testnet | `hyperliquid` | `BTC_USD` or `BTC` |
+| dYdX v4 | mainnet / testnet | `dydxv4` or `dydx` | `BTC_USD` → `BTC-USD` |
+| GMX v2 | Arbitrum | `gmx` | `BTC_USD`, `ETH_USD`, … |
+| Perpetual Protocol | Optimism | `perpetual` | `BTC_USD` → `BTCUSD` |
+| Bluefin | Sui | `bluefin` | `BTC_USD` → `BTC-PERP` |
+
+`BASE_QUOTE` (for example `BTC_USD`) works for every exchange; the chart sends
+that form.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    TV[TradingView Alert] -->|POST JSON| WH[Webhook /api/webhook]
-    WH --> VAL{Zod + Strategy Rules}
-    VAL -->|valid| ENG[Trading Engine @omdb/core]
-    VAL -->|invalid| DB[(PostgreSQL: alerts)]
-    ENG --> REG[Dex Registry]
-    REG --> DYDX[dYdX v4]
-    REG --> HL[Hyperliquid]
-    REG --> GMX[GMX v2]
-    REG --> PERP[Perpetual]
-    REG --> BF[Bluefin]
-    ENG -->|fills| DB
-    DB --> API[Fastify REST + tRPC]
-    API -->|WebSocket| WEB[Next.js Dashboard]
-    WEB -->|SIWE auth| API
+    TV[TradingView alert] -->|POST + passphrase| WH["/api/webhook"]
+    CH[Openfund chart in the dashboard] -->|owner session| SG["/api/signals"]
+    WH --> ENG["Engine (@openbot/core)"]
+    SG --> ENG
+    ENG --> DEX[Gains · Hyperliquid · dYdX · GMX · Perp · Bluefin]
+    ENG --> DB[(Postgres: alerts, trades, positions)]
+    DB --> API[Fastify API]
+    API -->|authenticated WebSocket| WEB[Next.js dashboard]
+    OO[Open Oracle · openfi.cloud] -->|candles, prices| CH
 ```
 
 ```
-open-multiroute-dex-bot/
+open-bot/
 ├── apps/
-│   ├── api/          # Fastify + Prisma + tRPC + Swagger (REST API server)
-│   └── web/          # Next.js 15 + React 19 dashboard
+│   ├── api/        Fastify + Prisma + tRPC (webhook, signals, auth, data)
+│   └── web/        Next.js 15 dashboard; public/assets = synced Openfund chart
 ├── packages/
-│   ├── core/         # Trading engine, DEX clients, shared types
-│   └── ui/           # Shared presentational components
-├── docker/           # Multi-stage Dockerfiles
-├── docs/             # Guides & API reference
-└── assets/           # Logo, banner, mockups
+│   ├── core/       Engine, alert validation, DEX clients
+│   └── ui/         Shared components
+├── indicators/     Openfund Pine sources compiled into the chart (Apache-2.0)
+├── scripts/        sync-openfund.mjs (copy + pin the Openfund chart and brand)
+├── docker/         API and dashboard images
+└── docs/           User, developer, deployment and API guides
 ```
 
-## 🖥️ Dashboard
+<a name="quick-start"></a>
 
-<img src="assets/dashboard-mockup.svg" alt="Dashboard mockup" width="100%" />
+## Quick start
 
-Dark-first, mobile-first trading dashboard: KPI cards, cumulative P&L chart,
-positions/trades/alerts tables, exchange credential management and wallet
-sign-in (RainbowKit + SIWE).
+### Render (bot.openfi.cloud)
 
-## 🚀 Quick Start
+[render.yaml](render.yaml) is a Render Blueprint: Postgres, the API as a
+private service and the dashboard at `bot.openfi.cloud`, in Frankfurt next to
+Openfund. The dashboard proxies `/api`, `/ws` and `/healthz` to the API, so
+the browser, the session cookie and TradingView all use one origin. After the
+first deploy, set `OWNER_WALLETS`, `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` and
+the keys of the exchanges you use, and point a `bot` CNAME at the dashboard.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-### Docker (recommended)
+### Docker
 
 ```bash
-git clone https://github.com/algomanlife/open-multiroute-dex-bot.git
-cd open-multiroute-dex-bot
-cp .env.example .env          # fill in credentials + passphrase
-docker compose up -d          # postgres + api + web
-# → Dashboard: http://localhost:3001
-# → API docs:  http://localhost:3000/docs
+git clone https://github.com/algomanlife/open-bot.git
+cd open-bot
+cp .env.example .env   # set WEBHOOK_PASSPHRASE, OWNER_WALLETS and your DEX keys
+docker compose up -d   # Postgres + API (:3000) + dashboard (:3001)
 ```
 
-### Manual (pnpm ≥ 9, Node ≥ 20)
+### Local development (Node 20+, pnpm 9)
 
 ```bash
 pnpm install
 cp .env.example .env
-
-# start postgres (or point DATABASE_URL at your own)
-docker run -d --name omdb-pg -e POSTGRES_USER=omdb -e POSTGRES_PASSWORD=omdb \
-  -e POSTGRES_DB=omdb -p 5432:5432 postgres:16
-
-pnpm db:migrate               # prisma migrate deploy
-pnpm --filter @omdb/api dev   # API on :3000
-pnpm --filter @omdb/web dev   # Dashboard on :3001
+docker run -d --name openbot-pg -e POSTGRES_USER=openbot -e POSTGRES_PASSWORD=openbot \
+  -e POSTGRES_DB=openbot -p 5432:5432 postgres:16
+pnpm db:migrate
+pnpm --filter @openbot/api dev   # API on :3000
+pnpm --filter @openbot/web dev   # dashboard on :3001
 ```
 
-### Point TradingView at it
+<a name="alerts"></a>
 
-1. Create a TradingView alert with **Webhook URL** = `https://your-host/api/webhook`
-2. Message body (JSON):
+## Alerts
+
+### TradingView
+
+Webhook URL `https://bot.openfi.cloud/api/webhook` (or your own host), message:
 
 ```json
 {
   "exchange": "hyperliquid",
   "strategy": "my-strategy",
-  "market": "ETH",
+  "market": "ETH_USD",
   "order": "buy",
-  "price": "{{close}}",
   "position": "long",
+  "price": {{close}},
   "reverse": false,
   "size": 0.1,
-  "passphrase": "your-webhook-passphrase"
+  "passphrase": "your WEBHOOK_PASSPHRASE"
 }
 ```
 
-## ⚙️ Configuration
+`position: "flat"` closes; `reverse: true` closes the opposite position and
+opens this one. A missing or wrong passphrase gets 401; without
+`WEBHOOK_PASSPHRASE` configured the webhook refuses every alert (503).
 
-All configuration is environment-based (12-factor). See [.env.example](.env.example) for the full annotated list:
+### Openfund chart (Chart & Alerts)
 
-| Variable                      | Purpose                                        |
-| ----------------------------- | ---------------------------------------------- |
-| `DATABASE_URL`                | PostgreSQL connection string                   |
-| `WEBHOOK_PASSPHRASE`          | Shared secret required in every alert          |
-| `CREDENTIALS_ENCRYPTION_KEY`  | 32-byte hex key encrypting stored API keys     |
-| `CORS_ORIGINS`                | Comma-separated allowed dashboard origins      |
-| `HYPERLIQUID_PRIVATE_KEY` …   | Per-DEX credentials (only the ones you use)    |
+1. Add an Openfund indicator from the chart's **Indicators** menu.
+2. In **Alert rules**, map an alert (for example *Bullish CHoCH*) to *Open
+   long*, *Open short*, *Close long* or *Close short*, optionally only from
+   one indicator.
+3. Choose the exchange, strategy and size in **Routing**, then **Arm**.
 
-Full API reference: **Swagger UI at `/docs`** once the API is running.
+Indicator alerts fire on live bars while the page is open; the feed shows
+every alert, routed or not. For unattended trading, use TradingView alerts on
+the webhook.
 
-## 🤝 Contributing
+<a name="security-model"></a>
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
-Changelog: [CHANGELOG.md](CHANGELOG.md). Migrating from the upstream project:
-[docs/MIGRATION.md](docs/MIGRATION.md).
+## Security model
 
-## ⚖️ License & Credits
+Open Bot is **single-operator**: one deployment trades for the people who hold
+its keys.
 
-Released under the [MIT License](LICENSE).
+- Wallet sign-in works as on openfi.cloud: RainbowKit and WalletConnect, a
+  SIWE signature on Arbitrum One, and an HttpOnly session cookie the page
+  never sees. Switching or disconnecting the wallet signs out.
+- Only wallets in `OWNER_WALLETS` can sign in (required in production). SIWE
+  messages are checked for domain, URI, version, chain, nonce and time;
+  sessions are stored hashed.
+- The public webhook needs `WEBHOOK_PASSPHRASE` (16+ characters in
+  production), compared in constant time and never stored with the alert.
+- The dashboard WebSocket authenticates before it receives anything.
+- Referral codes and builder fees are off unless you set them.
+- The Gains test panel refuses mainnet unless `GAINS_TEST_ALLOW_MAINNET=true`.
 
-This project is a modernized rebuild of
-[tradingview-alert-connector](https://github.com/junta/tradingview-alert-connector)
-(by 0xIbuki, GPL-3.0). The DEX client routing logic was ported and heavily
-refactored — see [NOTICE.md](NOTICE.md) for attribution details. Use at your
-own risk: trading perpetuals is high-risk and this software comes with no
-warranty.
+See [SECURITY.md](SECURITY.md) to report a vulnerability.
+
+## Configuration
+
+Everything is set through the environment; [.env.example](.env.example) lists
+it all.
+
+| Variable | Purpose |
+| --- | --- |
+| `WEBHOOK_PASSPHRASE` | Secret every TradingView alert must carry |
+| `OWNER_WALLETS` | Comma-separated wallets allowed to sign in |
+| `CORS_ORIGINS` / `SIWE_DOMAINS` | Dashboard origin(s) and sign-in domain(s) |
+| `DATABASE_URL` | Postgres connection |
+| `OPENFUND_ORACLE_URL` | Open Oracle for the chart (default `https://openfi.cloud`) |
+| `OPENBOT_API_URL` | Where the dashboard proxies `/api` and `/ws` (default `http://localhost:3000`) |
+| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | WalletConnect project (Openfund's in production) |
+| `AUTH_CHAIN_IDS`, `TRUST_PROXY` | Sign-in chain (42161) and proxy-aware client IPs |
+| `GAINS_*`, `HYPERLIQUID_*`, `DYDX_V4_*`, `GMX_*`, `PERP_*`, `BLUEFIN_*` | Per-exchange keys and settings; fill only what you use |
+
+### Updating the Openfund chart
+
+```bash
+OPENFUND_DIR=../openfund pnpm sync:openfund   # copy from a built Openfund checkout and re-pin
+pnpm check:openfund                          # verify the pinned files (CI, dev and build run this)
+```
+
+## License and credits
+
+Open Bot is released under the [GNU General Public License v3.0](LICENSE). It
+began as a rebuild of
+[junta/tradingview-alert-connector](https://github.com/junta/tradingview-alert-connector)
+(GPL-3.0, by 0xIbuki), whose DEX client and alert logic it carries forward.
+
+The Openfund chart files keep their own licenses: the Openfund bridge,
+adapter and indicators are Apache-2.0 (Copyright 2026 Openfund), Vela by
+LuxAlgo is Apache-2.0, and the Pine worker includes PineTS under AGPL-3.0.
+The Openfund name and mark identify Openfund products. See
+[NOTICE.md](NOTICE.md).
+
+Trading perpetual futures is high risk. Open Bot executes your alerts as
+written, with no warranty; test on testnets and demo accounts first.

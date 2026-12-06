@@ -1,13 +1,13 @@
-# Open Multiroute DEX Bot — Web Dashboard
+# Open Bot — Web Dashboard
 
-Next.js 15 (App Router) + React 19 dashboard for the Open Multiroute DEX Bot
+Next.js 15 (App Router) + React 19 dashboard for the Open Bot
 platform. Wallet sign-in via SIWE, realtime updates over WebSocket.
 
 ## Stack
 
 - Next.js 15 (App Router, standalone output)
 - React 19 + TypeScript (strict)
-- Tailwind CSS + `@omdb/ui` shared components
+- Tailwind CSS + `@openbot/ui` shared components
 - RainbowKit + wagmi + viem (wallet connection)
 - TanStack Query (data fetching + realtime cache invalidation)
 - Recharts (P&L charts, lazy-loaded)

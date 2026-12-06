@@ -25,8 +25,6 @@ jobs:
           persist-credentials: false
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - uses: actions/setup-node@v4
         with:
@@ -36,9 +34,9 @@ jobs:
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GIT_AUTHOR_NAME: omdb-bot
+          GIT_AUTHOR_NAME: openbot-release
           GIT_AUTHOR_EMAIL: bot@users.noreply.github.com
-          GIT_COMMITTER_NAME: omdb-bot
+          GIT_COMMITTER_NAME: openbot-release
           GIT_COMMITTER_EMAIL: bot@users.noreply.github.com
         run: |
           pnpm add -g semantic-release @semantic-release/git @semantic-release/changelog conventional-changelog-conventionalcommits

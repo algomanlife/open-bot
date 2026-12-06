@@ -13,7 +13,7 @@ async function main(): Promise<void> {
     await app.listen({ port: env.API_PORT, host: env.API_HOST });
     logger.info(
       { port: env.API_PORT },
-      "Open Multiroute DEX Bot API listening (Swagger UI at /docs)"
+      "Open Bot API listening (Swagger UI at /docs)"
     );
   } catch (error) {
     logger.fatal({ error }, "Failed to start API server");

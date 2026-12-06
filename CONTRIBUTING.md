@@ -1,4 +1,4 @@
-# Contributing to Open Multiroute DEX Bot
+# Contributing to Open Bot
 
 Thanks for your interest in improving the project! This document covers the
 practical bits: setup, conventions, and how changes get merged.
@@ -6,11 +6,11 @@ practical bits: setup, conventions, and how changes get merged.
 ## Development setup
 
 ```bash
-git clone https://github.com/algomanlife/open-multiroute-dex-bot.git
-cd open-multiroute-dex-bot
+git clone https://github.com/algomanlife/open-bot.git
+cd open-bot
 pnpm install
 cp .env.example .env            # adjust values as needed
-pnpm --filter @omdb/core test   # unit tests (no DB required)
+pnpm --filter @openbot/core test   # unit tests (no DB required)
 pnpm typecheck                   # strict TS across all packages
 pnpm dev                         # api :3000 + web :3001 (needs DATABASE_URL)
 ```
@@ -30,7 +30,7 @@ pnpm dev                         # api :3000 + web :3001 (needs DATABASE_URL)
 - **Zod for every external input** (webhook payloads, route bodies, env).
 - **Comments only where logic is genuinely tricky** — prefer self-documenting code.
 - **Tests**: Vitest. Core logic must keep ≥80% line coverage; run
-  `pnpm --filter @omdb/core test:coverage`.
+  `pnpm --filter @openbot/core test:coverage`.
 - **Commits**: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`…).
 - **Migrations**: additive and idempotent; never edit an applied migration.
 

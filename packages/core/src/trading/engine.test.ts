@@ -27,12 +27,45 @@ const alert = {
   price: 3000,
   position: "long",
   reverse: false,
-  size: 1
+  size: 1,
+  passphrase: "secret"
 };
 
 describe("TradingEngine", () => {
   beforeEach(() => {
     setStrategyStore(new InMemoryStrategyStore());
+    process.env.WEBHOOK_PASSPHRASE = "secret";
+  });
+
+  it("never hands the webhook passphrase to a DEX client", async () => {
+    const client = new FakeClient();
+    const engine = new TradingEngine(() => client);
+    await engine.route(alert);
+    expect(client.lastAlert).not.toHaveProperty("passphrase");
+  });
+
+  it("refuses a webhook alert with a wrong passphrase as 401 and routes nothing", async () => {
+    const client = new FakeClient();
+    const engine = new TradingEngine(() => client);
+    await expect(engine.route({ ...alert, passphrase: "wrong" })).rejects.toMatchObject({ statusCode: 401 });
+    expect(client.placeOrderCalls).toBe(0);
+  });
+
+  it("refuses webhook alerts when no passphrase is configured", async () => {
+    delete process.env.WEBHOOK_PASSPHRASE;
+    const client = new FakeClient();
+    const engine = new TradingEngine(() => client);
+    await expect(engine.route(alert)).rejects.toThrow(/WEBHOOK_PASSPHRASE/);
+    expect(client.placeOrderCalls).toBe(0);
+  });
+
+  it("routes trusted dashboard signals without a passphrase", async () => {
+    delete process.env.WEBHOOK_PASSPHRASE;
+    const client = new FakeClient();
+    const engine = new TradingEngine(() => client);
+    const { passphrase: _unused, ...signal } = alert;
+    const outcome = await engine.route(signal, { source: "trusted" });
+    expect(outcome.accepted).toBe(true);
   });
 
   it("routes a valid alert to the matching client", async () => {

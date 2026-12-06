@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { DashboardCard } from "@omdb/ui";
+import { DashboardCard } from "@openbot/ui";
 import { get, type Stats } from "@/lib/api";
 import { formatPercent, formatUsd } from "@/lib/format";
 

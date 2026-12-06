@@ -1,5 +1,5 @@
 /**
- * Shared domain types for Open Multiroute DEX Bot.
+ * Shared domain types for Open Bot.
  *
  * The DEX-specific order param types preserve the upstream SDK typings
  * (dYdX v4 / Perpetual / GMX) so the ported clients keep compiling as-is.
@@ -44,7 +44,7 @@ export type perpOrderParams = {
   side: PositionSide;
   amountInput: number;
   isAmountInputBase: boolean;
-  referralCode: string;
+  referralCode?: string;
 };
 
 export type gmxOrderParams = {

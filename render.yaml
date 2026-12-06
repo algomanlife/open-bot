@@ -1,0 +1,111 @@
+# Open Bot on Render: https://bot.openfi.cloud
+#
+# One public origin. The dashboard (openbot-web) serves the UI and proxies
+# /api, /ws and /healthz to the API, which runs as a private service on the
+# Render network. TradingView posts to https://bot.openfi.cloud/api/webhook.
+# Region frankfurt, next to Openfund (openfi.cloud).
+#
+# Secrets are `sync: false`: set them in the Render dashboard, never in Git.
+# The DEX keys are only needed for the exchanges you route to.
+
+databases:
+  - name: openbot-db
+    region: frankfurt
+    plan: basic-256mb
+    databaseName: openbot
+    user: openbot
+    ipAllowList: []            # private network only
+
+services:
+  - type: pserv
+    name: openbot-api
+    runtime: node
+    region: frankfurt
+    plan: starter
+    buildCommand: >-
+      npx --yes pnpm@9.15.0 install --frozen-lockfile &&
+      npx --yes pnpm@9.15.0 --filter @openbot/core build &&
+      npx --yes pnpm@9.15.0 --filter @openbot/api db:generate &&
+      npx --yes pnpm@9.15.0 --filter @openbot/api build
+    preDeployCommand: cd apps/api && npx prisma migrate deploy
+    startCommand: cd apps/api && NODE_ENV=production node dist/index.js   # NODE_ENV only at runtime: the build needs devDependencies
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: API_HOST
+        value: 0.0.0.0
+      - key: API_PORT
+        value: "3000"
+      - key: TRUST_PROXY
+        value: "true"          # client IPs come from the dashboard proxy
+      - key: DATABASE_URL
+        fromDatabase:
+          name: openbot-db
+          property: connectionString
+      - key: CORS_ORIGINS
+        value: https://bot.openfi.cloud
+      - key: SIWE_DOMAINS
+        value: bot.openfi.cloud
+      - key: AUTH_CHAIN_IDS
+        value: "42161"         # Arbitrum One, as Openfund
+      - key: OWNER_WALLETS
+        sync: false            # REQUIRED: the wallet(s) allowed to sign in
+      - key: WEBHOOK_PASSPHRASE
+        generateValue: true    # copy it from the dashboard into TradingView alerts
+      - key: CREDENTIALS_ENCRYPTION_KEY
+        sync: false            # openssl rand -hex 32
+      - key: GAINS_TEST_ALLOW_MAINNET
+        value: "false"
+      # Gains Network (demo chain by default)
+      - key: GAINS_CHAIN
+        value: arbitrum-sepolia
+      - key: GAINS_RPC_URL
+        value: https://sepolia-rollup.arbitrum.io/rpc
+      - key: GAINS_AGENT_KEY
+        sync: false
+      - key: GAINS_MASTER_KEY
+        sync: false
+      # Hyperliquid
+      - key: HYPERLIQUID_PRIVATE_KEY
+        sync: false
+      # dYdX v4
+      - key: DYDX_V4_MNEMONIC
+        sync: false
+      # GMX v2
+      - key: GMX_PRIVATE_KEY
+        sync: false
+      - key: GMX_RPC_URL
+        value: https://arb1.arbitrum.io/rpc
+      # Perpetual Protocol
+      - key: PERP_PRIVATE_KEY
+        sync: false
+      - key: PERP_RPC_URL
+        value: https://mainnet.optimism.io
+      # Bluefin
+      - key: BLUEFIN_MNEMONIC
+        sync: false
+
+  - type: web
+    name: openbot-web
+    runtime: node
+    region: frankfurt
+    plan: starter
+    domains:
+      - bot.openfi.cloud
+    buildCommand: >-
+      npx --yes pnpm@9.15.0 install --frozen-lockfile &&
+      npx --yes pnpm@9.15.0 --filter @openbot/web build
+    startCommand: cd apps/web && NODE_ENV=production npx next start -p $PORT
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: OPENBOT_API_HOSTPORT  # read at build time for the /api, /ws proxy
+        fromService:
+          type: pserv
+          name: openbot-api
+          property: hostport
+      - key: OPENFUND_ORACLE_URL
+        value: https://openfi.cloud
+      - key: NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID
+        sync: false            # the Openfund WalletConnect project id

@@ -1,4 +1,8 @@
-import {
+// The dYdX client is CommonJS; Node 22's ESM loader cannot see all of its
+// named exports, so take them from the default export.
+import dydx from '@dydxprotocol/v4-client-js';
+
+const {
 	BECH32_PREFIX,
 	IndexerClient,
 	CompositeClient,
@@ -11,7 +15,7 @@ import {
 	OrderTimeInForce,
 	OrderType,
 	IndexerConfig
-} from '@dydxprotocol/v4-client-js';
+} = dydx;
 import { dydxV4OrderParams, AlertObject, OrderResult } from '../../types/index.js';
 import { _sleep, doubleSizeIfReverseOrder } from '../../utils/index.js';
 import { config } from '../../utils/env.js';

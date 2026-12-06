@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { encrypt } from "../lib/crypto.js";
 import { requireAuth } from "../plugins/auth.js";
-import { SUPPORTED_EXCHANGES } from "@omdb/core";
+import { SUPPORTED_EXCHANGES } from "@openbot/core";
 
 const createSchema = z.object({
   exchange: z.enum(["dydxv4", "perpetual", "gmx", "bluefin", "hyperliquid"]),

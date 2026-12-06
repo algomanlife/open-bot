@@ -1,209 +1,189 @@
 "use client";
 
 /**
- * Chart & Signals: a Vela chart embedded in the dashboard whose script
- * alerts route to the configured exchange, a price-crossing watcher, and the
- * Gains demo test panel.
+ * Chart & Alerts: the Openfund chart (same Vela workspace and indicators as
+ * openfi.cloud) whose alerts route to a DEX through the Open Bot engine.
+ *
+ * What routes, and only once the operator arms it:
+ *   • an Openfund indicator alert that matches an enabled rule;
+ *   • a chart alert whose message is a TradingView-style JSON signal;
+ *   • a one-shot price level crossed by the live Open Oracle price.
+ * Every routed signal goes to POST /api/signals and shows in the feed.
+ * Chart alerts only fire while this page is open; for unattended trading
+ * use TradingView alerts on the webhook.
  */
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { ChartWorkspace } from "@/components/chart/ChartWorkspace";
 import { SignalPanel } from "@/components/chart/SignalPanel";
+import { AlertRulesPanel } from "@/components/chart/AlertRulesPanel";
 import { GainsTestPanel } from "@/components/chart/GainsTestPanel";
-import type {
-  ChartAlertEvent,
-  ChartBarEvent,
-  FeedEntry,
-  PriceWatcher,
-  SignalConfig
-} from "@/components/chart/chartTypes";
+import type { FeedEntry, PriceWatcher, SignalConfig } from "@/components/chart/chartTypes";
+import {
+  createAlertDeduper,
+  loadRules,
+  matchRule,
+  saveRules,
+  signalFromJson,
+  signalFromRule,
+  type AlertRule,
+  type SignalDraft
+} from "@/lib/alertRules";
+import { alertMarket, chartPair, loadOpenfundCharts, type VelaAlert } from "@/lib/openfund";
 import { post, type SignalResult } from "@/lib/api";
 
-const Chart = dynamic(
-  () =>
-    import("@/components/chart/ChartWorkspace").then(
-      (mod) => mod.ChartWorkspace
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="h-[520px] w-full animate-pulse rounded-xl border border-slate-800 bg-slate-900/40" />
-    )
-  }
-);
+const Chart = dynamic(() => import("@/components/chart/ChartWorkspace").then((mod) => mod.ChartWorkspace), {
+  ssr: false,
+  loading: () => <div className="h-[633px] w-full animate-pulse rounded-2xl border border-line bg-surface" />
+});
 
-const SYMBOL = "BTCUSDT";
-const BASE = SYMBOL.replace("USDT", "");
+const INITIAL_SYMBOL = "BTC/USD";
 
-export default function ChartSignalsPage() {
+export default function ChartAlertsPage() {
   const [config, setConfig] = useState<SignalConfig>({
     exchange: "gains",
-    strategy: "vela-chart",
+    strategy: "openfund-chart",
     size: 0.01,
-    autoRouteJsonAlerts: true
+    armed: false,
+    routeJsonAlerts: true
   });
+  const [rules, setRules] = useState<AlertRule[]>([]);
+  const [symbol, setSymbol] = useState(INITIAL_SYMBOL);
+  const [lastPrice, setLastPrice] = useState<number | null>(null);
   const [feed, setFeed] = useState<FeedEntry[]>([]);
   const [watchers, setWatchers] = useState<PriceWatcher[]>([]);
+
   const feedId = useRef(0);
-  const configRef = useRef(config);
-  configRef.current = config;
-  const watchersRef = useRef(watchers);
-  watchersRef.current = watchers;
+  const live = useRef({ config, rules, symbol, lastPrice, watchers });
+  live.current = { config, rules, symbol, lastPrice, watchers };
+  const isNew = useMemo(() => createAlertDeduper(), []);
+
+  useEffect(() => setRules(loadRules()), []);
+
+  function updateRules(next: AlertRule[]): void {
+    setRules(next);
+    saveRules(next);
+  }
 
   function pushFeed(entry: Omit<FeedEntry, "id" | "time">): void {
     feedId.current += 1;
-    setFeed((items) =>
-      [
-        { ...entry, id: feedId.current, time: new Date().toLocaleTimeString("en-US") },
-        ...items
-      ].slice(0, 40)
-    );
+    const item = { ...entry, id: feedId.current, time: new Date().toLocaleTimeString("en-GB") };
+    setFeed((items) => [item, ...items].slice(0, 60));
   }
 
-  async function routeSignal(payload: {
-    exchange: string;
-    strategy: string;
-    market: string;
-    order: "buy" | "sell";
-    price: number;
-    position: "long" | "short" | "flat";
-    reverse: boolean;
-    size?: number;
-    source: string;
-  }): Promise<void> {
-    pushFeed({
-      source: payload.source,
-      text: `${payload.order} ${payload.size ?? ""} ${payload.market} → ${payload.exchange}`,
-      tone: "info"
-    });
+  async function route(draft: SignalDraft, source: string): Promise<void> {
+    const sizeText = `${draft.size} ${draft.market}`;
+    const what = draft.position === "flat" ? `close (${draft.order})` : `${draft.order} ${draft.position}`;
+    if (!live.current.config.armed) {
+      pushFeed({ source, text: `not armed: ${what} ${sizeText} → ${draft.exchange} was not sent`, tone: "info" });
+      return;
+    }
+    pushFeed({ source, text: `${what} ${sizeText} → ${draft.exchange}`, tone: "info" });
     try {
-      const result = await post<SignalResult>("/api/signals", {
-        exchange: payload.exchange,
-        strategy: payload.strategy,
-        market: payload.market,
-        order: payload.order,
-        price: payload.price,
-        position: payload.position,
-        reverse: payload.reverse,
-        size: payload.size
-      });
+      const result = await post<SignalResult>("/api/signals", draft);
       pushFeed({
         source: "engine",
-        text: result.accepted
-          ? `Routed to ${payload.exchange}`
-          : `Rejected: ${result.reason}`,
+        text: result.accepted ? `routed to ${draft.exchange}${result.simulated ? " (simulated)" : ""}` : `rejected: ${result.reason}`,
         tone: result.accepted ? "ok" : "err"
       });
     } catch (error) {
-      pushFeed({
-        source: "engine",
-        text: error instanceof Error ? error.message : "request failed",
-        tone: "err"
-      });
+      pushFeed({ source: "engine", text: error instanceof Error ? error.message : "request failed", tone: "err" });
     }
   }
 
-  /** Vela script alert → JSON signal (TradingView-compatible). */
-  async function handleAlert(alert: ChartAlertEvent): Promise<void> {
-    pushFeed({
-      source: `vela${alert.indicator ? ` · ${alert.indicator}` : ""}`,
-      text: alert.message,
-      tone: "info"
+  function context(chartSymbol: string) {
+    const { config: current, lastPrice: price } = live.current;
+    return {
+      exchange: current.exchange,
+      strategy: current.strategy,
+      market: alertMarket(chartSymbol),
+      size: current.size,
+      price: price ?? 0
+    };
+  }
+
+  function handleAlert(alert: VelaAlert, chartSymbol: string): void {
+    if (!isNew(alert)) return;
+    const label = [alert.indicator, alert.title].filter(Boolean).join(" · ") || "chart alert";
+    pushFeed({ source: chartPair(chartSymbol), text: `${label}: ${alert.message}`, tone: "info" });
+
+    const rule = matchRule(live.current.rules, alert);
+    if (rule) return void route(signalFromRule(rule, context(chartSymbol)), `rule ${rule.title}`);
+
+    if (live.current.config.routeJsonAlerts) {
+      const draft = signalFromJson(alert.message, context(chartSymbol));
+      if (draft) void route(draft, "json alert");
+    }
+  }
+
+  /* Live Open Oracle price for the chart's market: price-level watchers and
+     the reference price sent with each signal. */
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let cancelled = false;
+    void loadOpenfundCharts().then(() => {
+      if (cancelled || !window.OpenfundGains) return;
+      off = window.OpenfundGains.subscribePrices((price) => {
+        if (price.stale || chartPair(price.market) !== chartPair(live.current.symbol)) return;
+        setLastPrice(price.mark);
+        for (const watcher of live.current.watchers) {
+          if (watcher.market !== chartPair(price.market)) continue;
+          const hit = watcher.direction === "above" ? price.mark >= watcher.price : price.mark <= watcher.price;
+          if (!hit) continue;
+          live.current.watchers = live.current.watchers.filter((item) => item.id !== watcher.id);
+          setWatchers((items) => items.filter((item) => item.id !== watcher.id));
+          const order = watcher.direction === "above" ? "buy" : "sell";
+          void route(
+            { ...context(live.current.symbol), price: price.mark, order, position: order === "buy" ? "long" : "short", reverse: false },
+            `level ${watcher.direction} ${watcher.price}`
+          );
+        }
+      });
     });
-    const current = configRef.current;
-    if (!current.autoRouteJsonAlerts) return;
-    try {
-      const parsed = JSON.parse(alert.message) as Record<string, unknown>;
-      if (
-        (parsed.order === "buy" || parsed.order === "sell") &&
-        typeof parsed.position === "string" &&
-        typeof parsed.strategy === "string"
-      ) {
-        await routeSignal({
-          exchange:
-            typeof parsed.exchange === "string" ? parsed.exchange : current.exchange,
-          strategy: String(parsed.strategy),
-          market: typeof parsed.market === "string" ? parsed.market : BASE,
-          order: parsed.order,
-          price: Number(parsed.price ?? 0),
-          position: parsed.position as "long" | "short" | "flat",
-          reverse: Boolean(parsed.reverse),
-          size: Number(parsed.size ?? current.size),
-          source: "vela-json"
-        });
-      }
-    } catch {
-      // free-text alert → feed only
-    }
-  }
-
-  /** Live bar: check one-shot price watchers. */
-  function handleBar(bar: ChartBarEvent): void {
-    const active = watchersRef.current;
-    if (active.length === 0) return;
-    const current = configRef.current;
-    for (const watcher of active) {
-      const hit =
-        watcher.direction === "above"
-          ? bar.close >= watcher.price
-          : bar.close <= watcher.price;
-      if (!hit) continue;
-      setWatchers((items) => items.filter((item) => item !== watcher));
-      const order: "buy" | "sell" =
-        watcher.direction === "above" ? "buy" : "sell";
-      void routeSignal({
-        exchange: current.exchange,
-        strategy: current.strategy,
-        market: BASE,
-        order,
-        price: bar.close,
-        position: order === "buy" ? "long" : "short",
-        reverse: false,
-        size: current.size,
-        source: `watcher@${watcher.price}`
-      });
-    }
-  }
+    return () => {
+      cancelled = true;
+      off?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-lg font-semibold text-slate-100">Chart &amp; Signals</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Vela chart embedded in the dashboard — script alerts and price levels
-          route straight to the exchange through the engine.
-        </p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold text-ink">Chart &amp; Alerts</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted">
+            The Openfund chart with Open Algo, Price Action Concepts and Smart Money Concepts. Indicator alerts that match a
+            rule, JSON alerts and price levels route to your DEX once you arm routing. Alerts fire only while this page is
+            open; use TradingView webhooks for unattended trading.
+          </p>
+        </div>
+        <div className="text-end text-sm">
+          <div className="text-muted">{chartPair(symbol)}</div>
+          <div className="font-bold text-ink tabular-nums">{lastPrice ? lastPrice.toLocaleString("en-US") : "—"}</div>
+        </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(340px,1fr)]">
         <div className="min-w-0 space-y-6">
-          <Chart
-            symbol={SYMBOL}
-            onAlert={(alert) => void handleAlert(alert)}
-            onBar={handleBar}
-            onReady={() => undefined}
-          />
+          <Chart symbol={INITIAL_SYMBOL} onAlert={handleAlert} onMarket={setSymbol} />
+          <AlertRulesPanel rules={rules} onChange={updateRules} />
           <GainsTestPanel />
         </div>
         <SignalPanel
           config={config}
+          market={chartPair(symbol)}
           onConfigChange={(patch) => setConfig((value) => ({ ...value, ...patch }))}
-          onManual={(side) =>
-            void routeSignal({
-              exchange: config.exchange,
-              strategy: config.strategy,
-              market: BASE,
-              order: side,
-              price: 0,
-              position: side === "buy" ? "long" : "short",
-              reverse: false,
-              size: config.size,
-              source: "manual"
-            })
+          onManual={(order) =>
+            void route(
+              { ...context(symbol), order, position: order === "buy" ? "long" : "short", reverse: false },
+              "manual"
+            )
           }
-          onPriceLevelAdd={(price, direction) =>
-            setWatchers((items) => [...items, { price, direction }])
-          }
+          onWatch={(price, direction) => {
+            feedId.current += 1;
+            setWatchers((items) => [...items, { id: feedId.current, market: chartPair(symbol), price, direction }]);
+          }}
+          onUnwatch={(id) => setWatchers((items) => items.filter((item) => item.id !== id))}
           feed={feed}
           watchers={watchers}
         />

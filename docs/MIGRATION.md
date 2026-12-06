@@ -1,4 +1,4 @@
-# Migration Guide — from tradingview-alert-connector to Open Multiroute DEX Bot
+# Migration Guide — from tradingview-alert-connector to Open Bot
 
 This guide moves an existing v1 (upstream) deployment to v2 with minimal
 downtime. Read it once end-to-end before starting.
@@ -22,8 +22,8 @@ downtime. Read it once end-to-end before starting.
 ### 1. Provision PostgreSQL
 
 ```bash
-docker run -d --name omdb-pg -e POSTGRES_USER=omdb -e POSTGRES_PASSWORD=omdb \
-  -e POSTGRES_DB=omdb -p 5432:5432 postgres:16
+docker run -d --name openbot-pg -e POSTGRES_USER=openbot -e POSTGRES_PASSWORD=openbot \
+  -e POSTGRES_DB=openbot -p 5432:5432 postgres:16
 ```
 
 ### 2. Migrate environment variables

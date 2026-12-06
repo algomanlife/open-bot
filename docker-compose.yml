@@ -1,23 +1,23 @@
-# Open Multiroute DEX Bot — production stack (api + web + postgres)
+# Open Bot — production stack (api + web + postgres)
 
-name: omdb
+name: openbot
 
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-omdb}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-omdb}
-      POSTGRES_DB: ${POSTGRES_DB:-omdb}
+      POSTGRES_USER: ${POSTGRES_USER:-openbot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-openbot}
+      POSTGRES_DB: ${POSTGRES_DB:-openbot}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-omdb}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-openbot}"]
       interval: 5s
       timeout: 3s
       retries: 10
-    networks: [omdb]
+    networks: [openbot]
 
   api:
     build:
@@ -29,12 +29,16 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://${POSTGRES_USER:-omdb}:${POSTGRES_PASSWORD:-omdb}@postgres:5432/${POSTGRES_DB:-omdb}?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:-openbot}:${POSTGRES_PASSWORD:-openbot}@postgres:5432/${POSTGRES_DB:-openbot}?schema=public
       API_PORT: 3000
       API_HOST: 0.0.0.0
       WEBHOOK_PASSPHRASE: ${WEBHOOK_PASSPHRASE:?set WEBHOOK_PASSPHRASE in .env}
       CREDENTIALS_ENCRYPTION_KEY: ${CREDENTIALS_ENCRYPTION_KEY:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001}
+      TRUST_PROXY: "true"
+      OWNER_WALLETS: ${OWNER_WALLETS:?set OWNER_WALLETS in .env}
+      SIWE_DOMAINS: ${SIWE_DOMAINS:-}
+      GAINS_TEST_ALLOW_MAINNET: ${GAINS_TEST_ALLOW_MAINNET:-false}
       DYDX_V4_PRIVATE_KEY: ${DYDX_V4_PRIVATE_KEY:-}
       DYDX_V4_MNEMONIC: ${DYDX_V4_MNEMONIC:-}
       HYPERLIQUID_PRIVATE_KEY: ${HYPERLIQUID_PRIVATE_KEY:-}
@@ -52,22 +56,24 @@ services:
       GAINS_SLIPPAGE: ${GAINS_SLIPPAGE:-1}
     ports:
       - "3000:3000"
-    networks: [omdb]
+    networks: [openbot]
 
   web:
     build:
       context: .
       dockerfile: docker/web.Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3000}
+        OPENBOT_API_URL: http://api:3000
+        NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: ${NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID:-}
+        OPENFUND_ORACLE_URL: ${OPENFUND_ORACLE_URL:-https://openfi.cloud}
     restart: unless-stopped
     depends_on: [api]
     ports:
       - "3001:3001"
-    networks: [omdb]
+    networks: [openbot]
 
 volumes:
   pgdata:
 
 networks:
-  omdb:
+  openbot:

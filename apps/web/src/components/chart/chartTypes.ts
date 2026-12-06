@@ -1,10 +1,14 @@
-/** Shared types for the Chart & Signals feature. */
+/** Shared types for the Chart & Alerts feature. */
 
 export type SignalConfig = {
   exchange: string;
   strategy: string;
+  /** Position size in base units (e.g. 0.01 BTC). */
   size: number;
-  autoRouteJsonAlerts: boolean;
+  /** Nothing routes from the chart until the operator arms it (not persisted). */
+  armed: boolean;
+  /** Route chart alerts whose message is a TradingView-style JSON signal. */
+  routeJsonAlerts: boolean;
 };
 
 export type FeedEntry = {
@@ -15,23 +19,9 @@ export type FeedEntry = {
   tone: "ok" | "err" | "info";
 };
 
-export type ChartAlertEvent = {
-  message: string;
-  title?: string;
-  time: number;
-  indicator?: string;
-};
-
-export type ChartBarEvent = {
-  time: number;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume?: number;
-};
-
 export type PriceWatcher = {
+  id: number;
+  market: string;
   price: number;
   direction: "above" | "below";
 };

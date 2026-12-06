@@ -40,14 +40,14 @@ ordering (`packages/core` builds before `apps/api`).
 - **Config shim** (`packages/core/src/utils/env.ts`) keeps the ported
   clients' `config.get("Hyperliquid.User.slippage")` call shape while
   sourcing env vars with upstream defaults.
-- **Errors**: `OmdbError` hierarchy with `code` + `statusCode` — the Fastify
+- **Errors**: `OpenBotError` hierarchy with `code` + `statusCode` — the Fastify
   error handler maps them to clean HTTP responses.
 
 ## Testing
 
 ```bash
-pnpm --filter @omdb/core test:coverage   # engine, validation, utils, registry
-pnpm --filter @omdb/api test             # crypto (AES-GCM), SIWE, env config
+pnpm --filter @openbot/core test:coverage   # engine, validation, utils, registry
+pnpm --filter @openbot/api test             # crypto (AES-GCM), SIWE, env config
 ```
 
 Tests run without a database. Route/integration tests that need Postgres are
