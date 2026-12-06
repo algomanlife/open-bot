@@ -62,7 +62,29 @@ export type Trade = {
   strategy: string;
   pnl: number | null;
   status: string;
+  account: string | null;
+  positionRef: string | null;
+  closeReason: string | null;
+  meta: { lots?: number; contractSize?: number } | null;
   createdAt: string;
+};
+
+export type ClosedPosition = {
+  id: string;
+  exchange: string;
+  market: string;
+  account: string | null;
+  strategy: string;
+  side: "long" | "short";
+  size: number;
+  entryPrice: number;
+  exitPrice: number;
+  openedAt: string;
+  closedAt: string;
+  pnl: number;
+  closeReason: string | null;
+  takeProfits: number[];
+  stopLoss: number | null;
 };
 
 export type Position = {
@@ -95,15 +117,18 @@ export type ExchangeStatus = {
 
 export type ExchangeList = {
   exchanges: ExchangeStatus[];
-  credentials: { exchange: string; label: string; createdAt: string }[];
+  credentials: { exchange: string; label: string; address: string | null; createdAt: string }[];
 };
 
 export type Stats = {
   totalTrades: number;
   winRate: number;
   totalPnl: number;
+  grossProfit: number;
+  grossLoss: number;
   openPositions: number;
   alertsToday: number;
+  accounts: { exchange: string; account: string | null; trades: number; pnl: number }[];
 };
 
 // ── Chart & Signals / Gains test types ──────────────────────────────────────

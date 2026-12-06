@@ -29,6 +29,21 @@ browser and the HttpOnly session cookie share one origin.
 
 Gains runs on the Arbitrum Sepolia demo chain until you change `GAINS_CHAIN`.
 
+### Sample history
+
+To check the dashboard with a full history before real trading, seed sample
+data for an owner wallet: three Gains accounts with XAU/USD positions placed on
+real Open Oracle candles (each closes at the level the price reached first).
+
+```bash
+# Render: openbot-api → Shell, or a one-off job
+cd apps/api && node dist/demo/cli.js seed --wallet 0xYourOwnerWallet
+cd apps/api && node dist/demo/cli.js remove     # deletes only the seeded rows
+```
+
+The seeded rows carry `demo = true` in the database, so `remove` never touches
+real trades. The accounts have no key and cannot place orders.
+
 ## Docker Compose (production)
 
 `docker-compose.yml` runs three services: `postgres`, `api`, `web`.

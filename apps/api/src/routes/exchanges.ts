@@ -52,6 +52,7 @@ export async function exchangeRoutes(app: FastifyInstance): Promise<void> {
         credentials: credentials.map((credential) => ({
           exchange: credential.exchange,
           label: credential.label,
+          address: credential.address,
           createdAt: credential.createdAt
         }))
       };

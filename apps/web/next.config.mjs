@@ -9,7 +9,8 @@ const api = (
 
 const nextConfig = {
   transpilePackages: ["@openbot/ui"],
-  output: "standalone",
+  /* Docker ships the standalone server; `next start` (Render, local) does not need it */
+  output: process.env.NEXT_OUTPUT_STANDALONE === "false" ? undefined : "standalone",
   async rewrites() {
     return [
       /* Open Oracle (catalog, candles, prices, SSE stream) is same-origin for

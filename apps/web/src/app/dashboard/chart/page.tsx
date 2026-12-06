@@ -29,7 +29,10 @@ import {
   type SignalDraft
 } from "@/lib/alertRules";
 import { alertMarket, chartPair, loadOpenfundCharts, type VelaAlert } from "@/lib/openfund";
-import { post, type SignalResult } from "@/lib/api";
+import { get, post, type ClosedPosition, type SignalResult } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
+import { PositionList, usePositionOverlay } from "@/components/chart/PositionOverlay";
+import type { OpenfundChartController } from "@/lib/openfund";
 
 const Chart = dynamic(() => import("@/components/chart/ChartWorkspace").then((mod) => mod.ChartWorkspace), {
   ssr: false,
@@ -51,6 +54,17 @@ export default function ChartAlertsPage() {
   const [lastPrice, setLastPrice] = useState<number | null>(null);
   const [feed, setFeed] = useState<FeedEntry[]>([]);
   const [watchers, setWatchers] = useState<PriceWatcher[]>([]);
+  const [controller, setController] = useState<OpenfundChartController | null>(null);
+  const overlay = usePositionOverlay(controller, symbol);
+  const { data: history } = useQuery({
+    queryKey: ["positions-history", "all"],
+    queryFn: () => get<{ positions: ClosedPosition[] }>("/api/positions/history?limit=1000")
+  });
+  const tradedMarkets = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of history?.positions ?? []) counts.set(p.market, (counts.get(p.market) ?? 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1]);
+  }, [history]);
 
   const feedId = useRef(0);
   const live = useRef({ config, rules, symbol, lastPrice, watchers });
@@ -58,6 +72,9 @@ export default function ChartAlertsPage() {
   const isNew = useMemo(() => createAlertDeduper(), []);
 
   useEffect(() => setRules(loadRules()), []);
+
+  /* the header price belongs to the chart's market: clear it when that changes */
+  useEffect(() => setLastPrice(null), [symbol]);
 
   function updateRules(next: AlertRule[]): void {
     setRules(next);
@@ -165,7 +182,23 @@ export default function ChartAlertsPage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(340px,1fr)]">
         <div className="min-w-0 space-y-6">
-          <Chart symbol={INITIAL_SYMBOL} onAlert={handleAlert} onMarket={setSymbol} />
+          {tradedMarkets.length > 0 ? (
+            <div className="-mb-3 flex flex-wrap items-center gap-2 text-xs text-muted">
+              <span>Your positions:</span>
+              {tradedMarkets.map(([market, count]) => (
+                <button
+                  key={market}
+                  type="button"
+                  onClick={() => void controller?.setSymbol(market)}
+                  className={`rounded-full border px-2.5 py-0.5 tabular-nums ${chartPair(symbol) === market ? "border-mint bg-mint/10 text-mint" : "border-line hover:text-ink"}`}
+                >
+                  {market} · {count}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <Chart symbol={INITIAL_SYMBOL} onAlert={handleAlert} onMarket={setSymbol} onReady={setController} />
+          <PositionList positions={overlay.positions} selectedId={overlay.selected?.id ?? null} onSelect={overlay.focus} />
           <AlertRulesPanel rules={rules} onChange={updateRules} />
           <GainsTestPanel />
         </div>
