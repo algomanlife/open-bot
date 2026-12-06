@@ -33,11 +33,11 @@ Gains runs on the Arbitrum Sepolia demo chain until you change `GAINS_CHAIN`.
 
 To check the dashboard with a full history before real trading, seed sample
 data for an owner wallet: three Gains accounts with XAU/USD positions placed on
-real Open Oracle candles (each closes at the level the price reached first).
+real Open Oracle candles over the last four months, none in the last week (each closes at the level the price reached first).
 
 ```bash
 # Render: openbot-api → Shell, or a one-off job
-cd apps/api && node dist/demo/cli.js seed --wallet 0xYourOwnerWallet
+cd apps/api && node dist/demo/cli.js seed --wallet 0xYourOwnerWallet   # last 120 days, none in the last 7 (--days, --quiet-days)
 cd apps/api && node dist/demo/cli.js remove     # deletes only the seeded rows
 ```
 
