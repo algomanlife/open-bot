@@ -4,7 +4,7 @@ import { Providers } from "@/providers/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Open Multiroute DEX Bot",
+  title: "Open Bot",
   description:
     "A comprehensive open-source trading bot that routes TradingView alerts to multiple DEXes",
   icons: { icon: "/logo.svg" }

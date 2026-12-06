@@ -8,7 +8,7 @@
  */
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { GainsClient, gainsDefaultChain } from "@omdb/core";
+import { GainsClient, gainsDefaultChain } from "@openbot/core";
 import { requireAuth } from "../plugins/auth.js";
 import { logger } from "../lib/logger.js";
 

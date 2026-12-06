@@ -140,7 +140,7 @@ export class GainsClient extends AbstractDexClient {
       : agent;
     const { delegationTx } = await client.agents.authorize(master, {
       agent: agent.address,
-      name: 'open-multiroute-dex-bot',
+      name: 'open-bot',
       scope: {
         markets: 'all',
         maxLeverage: '20',

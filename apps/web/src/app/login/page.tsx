@@ -43,9 +43,9 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-8 px-4">
       <div className="flex flex-col items-center gap-3">
-        <Image src="/logo.svg" alt="Open Multiroute DEX Bot" width={64} height={64} priority />
+        <Image src="/logo.svg" alt="Open Bot" width={64} height={64} priority />
         <h1 className="text-xl font-semibold text-slate-100">
-          Open Multiroute DEX Bot
+          Open Bot
         </h1>
         <p className="max-w-sm text-center text-sm text-slate-400">
           Sign in with your wallet to manage alerts, positions and exchange

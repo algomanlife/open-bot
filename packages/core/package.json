@@ -1,8 +1,8 @@
 {
-  "name": "@omdb/core",
-  "version": "2.0.0",
-  "description": "Trading engine and DEX clients for Open Multiroute DEX Bot",
-  "license": "MIT",
+  "name": "@openbot/core",
+  "version": "3.0.0",
+  "description": "Trading engine and DEX clients for Open Bot",
+  "license": "GPL-3.0-only",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

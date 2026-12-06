@@ -1,8 +1,8 @@
 {
-  "name": "@omdb/ui",
-  "version": "2.0.0",
-  "description": "Shared presentational UI components for Open Multiroute DEX Bot",
-  "license": "MIT",
+  "name": "@openbot/ui",
+  "version": "3.0.0",
+  "description": "Shared presentational UI components for Open Bot",
+  "license": "GPL-3.0-only",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

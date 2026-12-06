@@ -16,13 +16,13 @@ import { exchangeRoutes } from "./routes/exchanges.js";
 import { dataRoutes } from "./routes/data.js";
 import { broadcastHub } from "./lib/ws.js";
 import { appRouter, createContext } from "./trpc/router.js";
-import { OmdbError } from "@omdb/core";
+import { OpenBotError } from "@openbot/core";
 
 export async function buildApp() {
   const env = loadEnv();
 
   const app = Fastify({
-    logger: { level: env.LOG_LEVEL, base: { app: "open-multiroute-dex-bot" } }
+    logger: { level: env.LOG_LEVEL, base: { app: "open-bot" } }
   });
 
   await app.register(helmet, { contentSecurityPolicy: false });
@@ -38,7 +38,7 @@ export async function buildApp() {
     openapi: {
       openapi: "3.0.0",
       info: {
-        title: "Open Multiroute DEX Bot API",
+        title: "Open Bot API",
         description:
           "A comprehensive open-source trading bot that routes TradingView alerts to multiple DEXes",
         version: "2.0.0"
@@ -75,7 +75,7 @@ export async function buildApp() {
   await app.register(dataRoutes);
 
   app.setErrorHandler((error: FastifyError, _request, reply) => {
-    if (error instanceof OmdbError) {
+    if (error instanceof OpenBotError) {
       return reply.code(error.statusCode).send({
         error: error.code,
         message: error.message

@@ -19,7 +19,7 @@ export function buildSiweMessage(
     `${domain} wants you to sign in with your Ethereum account:`,
     address,
     "",
-    "Sign in to Open Multiroute DEX Bot",
+    "Sign in to Open Bot",
     "",
     `Nonce: ${nonce}`,
     `Issued At: ${new Date().toISOString()}`

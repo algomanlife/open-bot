@@ -3,7 +3,7 @@
 /** Exchange connection management: cards + add-credential dialog. */
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExchangeCard } from "@omdb/ui";
+import { ExchangeCard } from "@openbot/ui";
 import { get, post, del, type ExchangeList } from "@/lib/api";
 
 const EXCHANGES = ["gains", "dydxv4", "perpetual", "gmx", "bluefin", "hyperliquid"] as const;

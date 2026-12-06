@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Table, THead, TBody, TR, TH, TD, EmptyState, StatusBadge } from "@omdb/ui";
+import { Table, THead, TBody, TR, TH, TD, EmptyState, StatusBadge } from "@openbot/ui";
 import { get, type Position } from "@/lib/api";
 import { formatNumber, formatUsd, formatDateTime } from "@/lib/format";
 

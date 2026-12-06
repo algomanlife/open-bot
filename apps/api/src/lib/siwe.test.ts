@@ -10,7 +10,7 @@ const message = [
   "example.com wants you to sign in with your Ethereum account:",
   "0x0000000000000000000000000000000000000001",
   "",
-  "Sign in to Open Multiroute DEX Bot",
+  "Sign in to Open Bot",
   "",
   "Nonce: abc123def456",
   "Issued At: 2026-01-01T00:00:00.000Z"
@@ -45,7 +45,7 @@ describe("verifySiwe", () => {
       "example.com wants you to sign in with your Ethereum account:",
       wallet.address,
       "",
-      "Sign in to Open Multiroute DEX Bot",
+      "Sign in to Open Bot",
       "",
       "Nonce: abc123def456",
       "Issued At: 2026-01-01T00:00:00.000Z"

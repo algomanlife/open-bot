@@ -1,5 +1,5 @@
 /** Exponential-backoff retry helper used by DEX clients and the engine. */
-import { OmdbError } from "../errors.js";
+import { OpenBotError } from "../errors.js";
 
 export type RetryOptions = {
   retries?: number;
@@ -26,7 +26,7 @@ export async function withRetry<T>(
     } catch (error) {
       lastError = error;
       const isRateLimit =
-        error instanceof OmdbError && error.code === "RATE_LIMITED";
+        error instanceof OpenBotError && error.code === "RATE_LIMITED";
       if (!isRateLimit && attempt === retries) break;
       const delay = Math.min(baseDelayMs * 2 ** attempt, maxDelayMs);
       await sleep(delay);

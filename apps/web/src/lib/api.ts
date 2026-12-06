@@ -1,9 +1,9 @@
-/** Typed REST client for the Open Multiroute DEX Bot API. */
+/** Typed REST client for the Open Bot API. */
 
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
 
-const TOKEN_KEY = "omdb_token";
+const TOKEN_KEY = "openbot_token";
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;

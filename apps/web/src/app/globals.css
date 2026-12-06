@@ -4,13 +4,13 @@
 
 :root {
   color-scheme: dark;
-  --omdb-bg: #020617;
-  --omdb-raised: #0f172a;
-  --omdb-accent: #22d3ee;
+  --ob-bg: #020617;
+  --ob-raised: #0f172a;
+  --ob-accent: #22d3ee;
 }
 
 body {
-  background-color: var(--omdb-bg);
+  background-color: var(--ob-bg);
   color: #e2e8f0;
   -webkit-font-smoothing: antialiased;
 }

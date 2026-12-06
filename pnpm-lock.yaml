@@ -35,7 +35,7 @@ importers:
       '@fastify/websocket':
         specifier: ^11.0.1
         version: 11.3.7(bufferutil@4.1.0)(utf-8-validate@5.0.10)
-      '@omdb/core':
+      '@openbot/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@prisma/client':
@@ -87,7 +87,7 @@ importers:
       '@luxalgo/vela':
         specifier: ^0.10.0
         version: 0.10.0
-      '@omdb/ui':
+      '@openbot/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@rainbow-me/rainbowkit':

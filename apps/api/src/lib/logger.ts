@@ -3,5 +3,5 @@ import pino from "pino";
 
 export const logger = pino({
   level: process.env.LOG_LEVEL ?? "info",
-  base: { app: "open-multiroute-dex-bot", component: "api" }
+  base: { app: "open-bot", component: "api" }
 });

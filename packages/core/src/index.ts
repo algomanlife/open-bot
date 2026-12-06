@@ -1,4 +1,4 @@
-/** Public API of `@omdb/core`. */
+/** Public API of `@openbot/core`. */
 export * from "./types/index.js";
 export * from "./errors.js";
 export { alertSchema, SUPPORTED_EXCHANGES, validateAlert } from "./trading/alert.js";

@@ -1,4 +1,4 @@
-// Open Multiroute DEX Bot — Prisma schema (PostgreSQL)
+// Open Bot — Prisma schema (PostgreSQL)
 
 generator client {
   provider = "prisma-client-js"

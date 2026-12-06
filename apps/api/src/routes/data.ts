@@ -73,5 +73,5 @@ export async function dataRoutes(app: FastifyInstance): Promise<void> {
     }
   );
 
-  app.get("/healthz", async () => ({ status: "ok", app: "open-multiroute-dex-bot" }));
+  app.get("/healthz", async () => ({ status: "ok", app: "open-bot" }));
 }

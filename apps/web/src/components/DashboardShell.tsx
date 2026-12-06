@@ -43,9 +43,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </svg>
           </button>
           <Link href="/dashboard" className="flex items-center gap-2">
-            <Image src="/logo.svg" alt="Open Multiroute DEX Bot" width={28} height={28} priority />
+            <Image src="/logo.svg" alt="Open Bot" width={28} height={28} priority />
             <span className="hidden text-sm font-semibold text-slate-100 sm:inline">
-              Open Multiroute DEX Bot
+              Open Bot
             </span>
           </Link>
           <div className="ml-auto flex items-center gap-3">

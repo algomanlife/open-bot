@@ -6,7 +6,7 @@ import { getEngine } from "../lib/engine.js";
 import { prisma } from "../lib/prisma.js";
 import { broadcastHub } from "../lib/ws.js";
 import { logger } from "../lib/logger.js";
-import { OmdbError } from "@omdb/core";
+import { OpenBotError } from "@openbot/core";
 
 export type IngestResult = {
   status: number;
@@ -37,7 +37,7 @@ export async function processAlert(
     }
     return { status: 200, body: { accepted: false, reason: outcome.reason } };
   } catch (error) {
-    if (error instanceof OmdbError) {
+    if (error instanceof OpenBotError) {
       await persistAlert(userId, payload, false, error.message);
       broadcastHub.publish({
         type: "alert",
