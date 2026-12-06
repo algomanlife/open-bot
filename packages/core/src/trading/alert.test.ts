@@ -25,7 +25,7 @@ describe("alertSchema", () => {
   });
 
   it("defaults exchange to dydx when omitted", () => {
-    const { exchange, ...rest } = validAlert;
+    const { exchange: _exchange, ...rest } = validAlert;
     const parsed = alertSchema.parse(rest);
     expect(parsed.exchange).toBe("dydx");
   });

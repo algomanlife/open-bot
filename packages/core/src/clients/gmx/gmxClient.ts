@@ -1,5 +1,5 @@
 import { AbstractDexClient } from '../base.js';
-import { doubleSizeIfReverseOrder, getStrategiesDB } from '../../utils/index.js';
+import { doubleSizeIfReverseOrder } from '../../utils/index.js';
 import {
 	gmxOrderParams,
 	AlertObject,
@@ -429,7 +429,7 @@ export class GmxClient extends AbstractDexClient {
 		}
 	};
 
-	private getAcceptablePrice = (isLong: boolean, price: number) => {
+	private getAcceptablePrice = (isLong: boolean, _price: number) => {
 		return isLong ? ethers.constants.MaxUint256 : ethers.BigNumber.from('0x00');
 	};
 

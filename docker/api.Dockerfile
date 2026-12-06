@@ -16,7 +16,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # ── build: prisma generate + compile core + api ──────────────────────────────
 FROM deps AS build
-COPY tsconfig.json turbo.json ./
+COPY turbo.json ./
 COPY packages/core packages/core
 COPY packages/ui packages/ui
 COPY apps/api apps/api

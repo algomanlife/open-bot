@@ -6,7 +6,52 @@ and the project adheres to [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+### Changed
+
+- **Open Bot is now an Openfund product.** Renamed from Open Multiroute DEX
+  Bot (packages `@openbot/*`, repository `open-bot`) and relicensed as
+  GPL-3.0-only, the license of the upstream it derives from.
+- **The Openfund chart.** Chart & Alerts embeds the exact Openfund Vela
+  workspace (Open Algo V5, Price Action Concepts, Smart Money Concepts) with
+  Open Oracle data, copied byte for byte by `scripts/sync-openfund.mjs` and
+  pinned in `PROVENANCE.json`. Replaces the npm Vela package and the Binance
+  feed.
+- **Openfund look.** Openfund colours, Ubuntu and Dastkhat, the Openfund
+  mark, an "Open Bot by Openfund" header and links to Openfund Prop and Open
+  Trade.
+
 ### Added
+
+- Alert rules: map Openfund indicator alerts (CHoCH, BOS, order block
+  breakouts, FVG, equal highs/lows) to open or close orders, per indicator.
+- An arm switch: chart alerts, JSON alerts and price levels route only when
+  armed. Duplicate alerts are dropped.
+- `OWNER_WALLETS`, `SIWE_DOMAINS`, `GAINS_TEST_ALLOW_MAINNET`,
+  `OPENFUND_ORACLE_URL`.
+- ESLint for every package; web unit tests; CI checks the Openfund asset pins.
+
+### Fixed
+
+- The public webhook accepted alerts with no passphrase when
+  `WEBHOOK_PASSPHRASE` was unset; it now refuses them (503). Passphrases are
+  compared in constant time and no longer stored with the alert.
+- Any wallet could sign in and see every trade; sign-in is limited to
+  `OWNER_WALLETS`, SIWE messages are checked (domain, URI, version, time) and
+  session tokens are stored hashed.
+- The dashboard WebSocket broadcast to anyone; it now requires a session.
+- `?userId=` on the webhook let a caller pick whose account an alert ran on;
+  it is ignored.
+- Chart signals sent a bare base symbol (`BTC`) that dYdX, GMX and Gains
+  could not route; they now send `BTC_USD`.
+- Hyperliquid and Perpetual referral codes and the Hyperliquid builder fee
+  were applied by default; they are now opt-in.
+- The Gains test panel could place mainnet orders; mainnet needs
+  `GAINS_TEST_ALLOW_MAINNET=true`.
+- CI: the pnpm version clash with `packageManager`, Docker builds copying a
+  missing `tsconfig.json`, and `pnpm lint` failing with no ESLint installed.
+- `.env.example` pointed Perpetual at a non-Optimism RPC.
+
+### Added (before the Openfund integration)
 
 - **Gains Network** DEX client (`gains`) via the official `@gainstrade/api`
   SDK — agent-key auth, market orders with oracle fills, position queries;

@@ -63,6 +63,7 @@ services:
       dockerfile: docker/web.Dockerfile
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3000}
+        OPENFUND_ORACLE_URL: ${OPENFUND_ORACLE_URL:-https://openfi.cloud}
     restart: unless-stopped
     depends_on: [api]
     ports:

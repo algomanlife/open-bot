@@ -14,9 +14,13 @@ COPY packages/ui/package.json packages/ui/package.json
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 FROM deps AS build
-COPY tsconfig.json turbo.json ./
+COPY turbo.json ./
 COPY packages/ui packages/ui
+COPY scripts scripts
+COPY indicators indicators
 COPY apps/web apps/web
+ARG OPENFUND_ORACLE_URL=https://openfi.cloud
+ENV OPENFUND_ORACLE_URL=$OPENFUND_ORACLE_URL
 ARG NEXT_PUBLIC_API_URL=http://localhost:3000
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 RUN pnpm --filter @openbot/web build

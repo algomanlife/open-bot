@@ -32,7 +32,7 @@ Run under a process manager (systemd, PM2). Set `API_HOST=0.0.0.0`.
 
 ## Railway / Render / Fly.io
 
-- **API**: root = `apps/api`, build `pnpm install && pnpm --filter @omdb/api build`,
+- **API**: root = `apps/api`, build `pnpm install && pnpm --filter @openbot/api build`,
   start `node dist/index.js`. Attach a managed PostgreSQL and set
   `DATABASE_URL`; release command `pnpm db:migrate`.
 - **Web**: root = `apps/web`, `NEXT_PUBLIC_API_URL=https://api.<domain>`.
@@ -42,12 +42,15 @@ Run under a process manager (systemd, PM2). Set `API_HOST=0.0.0.0`.
 
 - [ ] `NODE_ENV=production`
 - [ ] `DATABASE_URL` points at a private Postgres
-- [ ] `WEBHOOK_PASSPHRASE` set (random)
+- [ ] `WEBHOOK_PASSPHRASE` set (random, 16+ characters; the API refuses to start without it)
+- [ ] `OWNER_WALLETS` lists the wallet(s) allowed to sign in (required)
+- [ ] `SIWE_DOMAINS` = the dashboard host, if it differs from the `CORS_ORIGINS` hosts
+- [ ] `OPENFUND_ORACLE_URL` set at dashboard **build** time if not `https://openfi.cloud`
 - [ ] `CREDENTIALS_ENCRYPTION_KEY` = `openssl rand -hex 32`
-- [ ] `CORS_ORIGINS=https://dashboard.<domain>` (no `*`)
+- [ ] `CORS_ORIGINS=https://dashboard.<domain>` (no `*`; refused in production)
 - [ ] DEX credentials for exactly the exchanges you route to
 - [ ] TLS termination in front of both ports
-- [ ] Backups: Postgres dumps contain your trade history (`pg_dump omdb`)
+- [ ] Backups: Postgres dumps contain your trade history (`pg_dump openbot`)
 
 ## Health & monitoring
 
