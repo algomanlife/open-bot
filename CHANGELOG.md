@@ -6,6 +6,8 @@ and the project adheres to [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [3.0.0] — 2026-12-19
+
 ### Added
 - Positions page: every closed position with account, entry, exit, TP1–TP3,
   stop, result, holding time and P&L, filterable by account.
@@ -17,6 +19,11 @@ and the project adheres to [Semantic Versioning](https://semver.org).
 - `demo seed` / `demo remove` (apps/api) for a sample XAU/USD history.
 
 ### Fixed
+- Releases: the Release workflow failed on every push since 2026-12-06 because
+  it installed the newest semantic-release, which needs Node 26. It now pins
+  semantic-release 25 (Node 22), keeps its settings in `.releaserc.json` and
+  creates the tag and GitHub release only. Workflow actions moved to their
+  Node 24 majors.
 - Win rate and trade count now use closed trades only (opening fills counted
   as losses before).
 - The cumulative P&L chart used the last 200 fills and showed only the time.
