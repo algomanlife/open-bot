@@ -9,6 +9,7 @@ routed to six DEXes with your own keys.
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-82e7bd.svg?labelColor=0c1412)](LICENSE)
 [![CI](https://github.com/algomanlife/open-bot/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![Release](https://github.com/algomanlife/open-bot/actions/workflows/release.yml/badge.svg)](https://github.com/algomanlife/open-bot/releases)
 [![Openfund](https://img.shields.io/badge/an_Openfund_product-openfi.cloud-82e7bd.svg?labelColor=0c1412)](https://openfi.cloud)
 
 [Openfund products](#openfund-products) · [What it does](#what-it-does) · [Quick start](#quick-start) · [Alerts](#alerts) · [Security model](#security-model) · [Docs](docs/)
@@ -54,8 +55,13 @@ Openfund Prop accounts, challenges, risk limits or payouts.
   Bearish BOS, order block breakouts, FVGs…) to open or close a position.
   JSON alerts and one-shot price levels route too. Nothing routes until you
   arm it.
-- **Dashboard.** Positions, trades, P&L, alert log and exchange settings, in
-  the Openfund look, with wallet sign-in (SIWE) for the owner wallets only.
+- **Dashboard.** Overview (win rate, gross profit and loss, P&L per exchange
+  account), every closed position with entry, exit, TP1–TP3, stop and
+  holding time, trades, the alert log, and several exchange accounts per
+  exchange, in the Openfund look, with wallet sign-in (SIWE) for the owner
+  wallets only.
+- **Positions on the chart.** Chart & Alerts marks each closed position's
+  executions, its stop and targets, and jumps to it from a list.
 - **Self-hosted.** Docker Compose (Postgres, API, dashboard) on your own
   server; keys stay in your environment.
 
@@ -125,7 +131,7 @@ cp .env.example .env   # set WEBHOOK_PASSPHRASE, OWNER_WALLETS and your DEX keys
 docker compose up -d   # Postgres + API (:3000) + dashboard (:3001)
 ```
 
-### Local development (Node 20+, pnpm 9)
+### Local development (Node 22, pnpm 9)
 
 ```bash
 pnpm install
@@ -136,6 +142,22 @@ pnpm db:migrate
 pnpm --filter @openbot/api dev   # API on :3000
 pnpm --filter @openbot/web dev   # dashboard on :3001
 ```
+
+Node 22 is what CI, the Docker images and the Render Blueprint run; the dYdX
+client needs it.
+
+### Sample history
+
+To see the dashboard with data before you trade, seed three key-less Gains
+accounts with an XAU/USD history built from Open Oracle candles:
+
+```bash
+cd apps/api && pnpm build
+node dist/demo/cli.js seed --wallet 0xYourOwnerWallet   # last 120 days, none in the last 7 (--days, --quiet-days)
+node dist/demo/cli.js remove                            # deletes only the seeded rows (demo = true)
+```
+
+The seeded accounts hold no key and cannot trade.
 
 <a name="alerts"></a>
 
@@ -219,6 +241,16 @@ it all.
 OPENFUND_DIR=../openfund pnpm sync:openfund   # copy from a built Openfund checkout and re-pin
 pnpm check:openfund                          # verify the pinned files (CI, dev and build run this)
 ```
+
+## Releases and versioning
+
+Every push to `main` runs [semantic-release](.github/workflows/release.yml),
+which reads the [Conventional Commits](https://www.conventionalcommits.org)
+since the last `v*` tag: `fix:` makes a patch release, `feat:` a minor one and
+a `BREAKING CHANGE:` footer a major one. It creates the tag and the
+[GitHub release](https://github.com/algomanlife/open-bot/releases) with
+generated notes; it does not publish to npm or commit to `main`.
+[CHANGELOG.md](CHANGELOG.md) is written by hand under `Unreleased`.
 
 ## License and credits
 

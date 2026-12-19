@@ -19,14 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     if: "!contains(github.event.head_commit.message, 'ci skip')"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -38,8 +38,12 @@ jobs:
           GIT_AUTHOR_EMAIL: bot@users.noreply.github.com
           GIT_COMMITTER_NAME: openbot-release
           GIT_COMMITTER_EMAIL: bot@users.noreply.github.com
+        # Pinned: an unpinned install pulled semantic-release 26, which needs
+        # Node >= 26.13 and failed every run on Node 22. Configuration lives in
+        # .releaserc.json (tag and GitHub release only; no npm publish, no
+        # commit back to main).
         run: |
-          pnpm add -g semantic-release @semantic-release/git @semantic-release/changelog conventional-changelog-conventionalcommits
-          semantic-release \
-            --branches main \
-            --repositoryUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          npx --yes \
+            --package semantic-release@25.0.9 \
+            --package conventional-changelog-conventionalcommits@9.3.1 \
+            semantic-release
